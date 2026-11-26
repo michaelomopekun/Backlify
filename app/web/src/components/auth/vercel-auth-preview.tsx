@@ -7,6 +7,11 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { signIn } from "next-auth/react";
 import {
+  type AuthMethod,
+  readClientLastAuthCookie,
+  writeClientLastAuthCookie,
+} from "@/lib/auth-last-used";
+import {
   IconBrandGithub,
   IconLock,
   IconChevronDown,
@@ -219,17 +224,118 @@ function OtpInputBoxes({ digits, onChange, onComplete, disabled }: OtpInputBoxes
   );
 }
 
+function LastUsedBadge({ inline = false }: { inline?: boolean }) {
+  return (
+    <span
+      className={
+        inline
+          ? "ml-1.5 px-2 py-0.5 rounded-full bg-[#0070f3] text-white text-[10px] font-semibold tracking-wide uppercase pointer-events-none"
+          : "absolute -top-2.5 right-3 px-2 py-0.5 rounded-full bg-[#0070f3] text-white text-[10px] font-semibold tracking-wide uppercase pointer-events-none"
+      }
+    >
+      Last Used
+    </span>
+  );
+}
+
+interface OAuthButtonsProps {
+  surface: "login" | "signup";
+  lastUsedMethod: AuthMethod | null;
+  loadingProvider: string | null;
+  onSelect: (provider: "google" | "github") => void;
+}
+
+function OAuthButtons({
+  surface,
+  lastUsedMethod,
+  loadingProvider,
+  onSelect,
+}: OAuthButtonsProps) {
+  const buttonSurfaceClass =
+    surface === "login"
+      ? "bg-[#111111] hover:bg-[#161616] border-[#262626]"
+      : "bg-[#161616] hover:bg-[#1d1d1d] border-[#2a2a2a]";
+
+  const baseButtonClass = `w-full h-11 px-4 rounded-md border hover:border-[#383838] text-sm text-neutral-200 font-medium flex items-center justify-center gap-2.5 transition-all shadow-sm disabled:opacity-50 cursor-pointer ${buttonSurfaceClass}`;
+
+  return (
+    <>
+      {/* Google OAuth */}
+      <div className="relative w-full">
+        <button
+          type="button"
+          onClick={() => onSelect("google")}
+          disabled={loadingProvider !== null}
+          className={baseButtonClass}
+        >
+          {loadingProvider === "google" ? (
+            <IconLoader2 className="size-4 animate-spin text-neutral-200" />
+          ) : (
+            <svg className="size-4 shrink-0" viewBox="0 0 24 24">
+              <path
+                fill="#4285F4"
+                d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+              />
+              <path
+                fill="#34A853"
+                d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+              />
+              <path
+                fill="#FBBC05"
+                d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
+              />
+              <path
+                fill="#EA4335"
+                d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
+              />
+            </svg>
+          )}
+          <span>Continue with Google</span>
+        </button>
+
+        {lastUsedMethod === "google" && <LastUsedBadge />}
+      </div>
+
+      {/* GitHub OAuth */}
+      <div className="relative w-full">
+        <button
+          type="button"
+          onClick={() => onSelect("github")}
+          disabled={loadingProvider !== null}
+          className={baseButtonClass}
+        >
+          {loadingProvider === "github" ? (
+            <IconLoader2 className="size-4 animate-spin text-white" />
+          ) : (
+            <IconBrandGithub className="size-4 text-white" />
+          )}
+          <span>Continue with GitHub</span>
+        </button>
+
+        {lastUsedMethod === "github" && <LastUsedBadge />}
+      </div>
+    </>
+  );
+}
+
 // ─── Main Auth Preview Component ─────────────────────────────────────────────
 
 interface VercelAuthPreviewProps {
   initialMode?: "login" | "signup";
+  initialLastUsedMethod?: AuthMethod | null;
 }
 
-export function VercelAuthPreview({ initialMode = "login" }: VercelAuthPreviewProps) {
+export function VercelAuthPreview({
+  initialMode = "login",
+  initialLastUsedMethod = null,
+}: VercelAuthPreviewProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [mode, setMode] = useState<"login" | "signup">(initialMode);
   const [authStep, setAuthStep] = useState<"credentials" | "password" | "otp">("credentials");
+  const [lastUsedMethod, setLastUsedMethod] = useState<AuthMethod | null>(
+    initialLastUsedMethod
+  );
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -249,6 +355,16 @@ export function VercelAuthPreview({ initialMode = "login" }: VercelAuthPreviewPr
     setAuthStep("credentials");
     setAuthError(null);
   }, [initialMode]);
+
+  // Keep lastUsedMethod synchronized with the live browser cookie across navigations
+  useEffect(() => {
+    const cookieMethod = readClientLastAuthCookie();
+    if (cookieMethod) {
+      setLastUsedMethod(cookieMethod);
+    } else if (initialLastUsedMethod) {
+      setLastUsedMethod(initialLastUsedMethod);
+    }
+  }, [initialLastUsedMethod, mode]);
 
   // Cooldown countdown
   useEffect(() => {
@@ -369,6 +485,8 @@ export function VercelAuthPreview({ initialMode = "login" }: VercelAuthPreviewPr
         setLoadingProvider(null);
         setOtpDigits(["", "", "", "", "", ""]);
       } else {
+        setLastUsedMethod("email");
+        writeClientLastAuthCookie("email");
         router.push("/dashboard");
         router.refresh();
       }
@@ -401,6 +519,8 @@ export function VercelAuthPreview({ initialMode = "login" }: VercelAuthPreviewPr
         setAuthError("Incorrect password. Please try again or request a login code.");
         setLoadingProvider(null);
       } else {
+        setLastUsedMethod("email");
+        writeClientLastAuthCookie("email");
         router.push("/dashboard");
         router.refresh();
       }
@@ -691,7 +811,7 @@ export function VercelAuthPreview({ initialMode = "login" }: VercelAuthPreviewPr
 
               {/* Email Address Form */}
               <form onSubmit={handleEmailSubmit} className="w-full">
-                <div className="w-full mb-3">
+                <div className={lastUsedMethod === "email" ? "w-full mb-4" : "w-full mb-3"}>
                   <input
                     type="email"
                     placeholder="Email Address"
@@ -704,76 +824,33 @@ export function VercelAuthPreview({ initialMode = "login" }: VercelAuthPreviewPr
                 </div>
 
                 {/* Continue with Email Button */}
-                <button
-                  type="submit"
-                  disabled={loadingProvider !== null}
-                  className="w-full h-10 rounded-md bg-[#ededed] hover:bg-white text-black font-semibold text-sm flex items-center justify-center gap-2 transition-colors shadow-sm mb-4 active:scale-[0.99] disabled:opacity-50 cursor-pointer"
-                >
-                  {loadingProvider === "email-check" || loadingProvider === "send-otp" ? (
-                    <>
-                      <IconLoader2 className="size-4 animate-spin text-black" />
-                      <span>Checking...</span>
-                    </>
-                  ) : (
-                    <span>Continue with Email</span>
-                  )}
-                </button>
+                <div className="relative w-full mb-4">
+                  <button
+                    type="submit"
+                    disabled={loadingProvider !== null}
+                    className="w-full h-10 rounded-md bg-[#ededed] hover:bg-white text-black font-semibold text-sm flex items-center justify-center gap-2 transition-colors shadow-sm active:scale-[0.99] disabled:opacity-50 cursor-pointer"
+                  >
+                    {loadingProvider === "email-check" || loadingProvider === "send-otp" ? (
+                      <>
+                        <IconLoader2 className="size-4 animate-spin text-black" />
+                        <span>Checking...</span>
+                      </>
+                    ) : (
+                      <span>Continue with Email</span>
+                    )}
+                  </button>
+                  {lastUsedMethod === "email" && <LastUsedBadge />}
+                </div>
               </form>
 
               {/* Stacked OAuth Buttons */}
-              <div className="w-full flex flex-col gap-2.5 pt-1">
-                {/* 1. Google with 'Last Used' badge */}
-                <div className="relative w-full">
-                  <button
-                    type="button"
-                    onClick={() => handleOAuthSignIn("google")}
-                    disabled={loadingProvider !== null}
-                    className="w-full h-11 px-4 rounded-md bg-[#111111] hover:bg-[#161616] border border-[#262626] hover:border-[#383838] text-sm text-neutral-200 font-medium flex items-center justify-center gap-2.5 transition-all shadow-sm disabled:opacity-50 cursor-pointer"
-                  >
-                    {loadingProvider === "google" ? (
-                      <IconLoader2 className="size-4 animate-spin text-neutral-200" />
-                    ) : (
-                      <svg className="size-4 shrink-0" viewBox="0 0 24 24">
-                        <path
-                          fill="#4285F4"
-                          d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-                        />
-                        <path
-                          fill="#34A853"
-                          d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-                        />
-                        <path
-                          fill="#FBBC05"
-                          d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
-                        />
-                        <path
-                          fill="#EA4335"
-                          d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
-                        />
-                      </svg>
-                    )}
-                    <span>Continue with Google</span>
-                  </button>
-
-                  <span className="absolute -top-2.5 right-3 px-2 py-0.5 rounded-full bg-[#0070f3] text-white text-[10px] font-semibold tracking-wide uppercase">
-                    Last Used
-                  </span>
-                </div>
-
-                {/* 2. GitHub */}
-                <button
-                  type="button"
-                  onClick={() => handleOAuthSignIn("github")}
-                  disabled={loadingProvider !== null}
-                  className="w-full h-11 px-4 rounded-md bg-[#111111] hover:bg-[#161616] border border-[#262626] hover:border-[#383838] text-sm text-neutral-200 font-medium flex items-center justify-center gap-2.5 transition-all shadow-sm disabled:opacity-50 cursor-pointer"
-                >
-                  {loadingProvider === "github" ? (
-                    <IconLoader2 className="size-4 animate-spin text-white" />
-                  ) : (
-                    <IconBrandGithub className="size-4 text-white" />
-                  )}
-                  <span>Continue with GitHub</span>
-                </button>
+              <div className="w-full flex flex-col gap-3 pt-1">
+                <OAuthButtons
+                  surface="login"
+                  lastUsedMethod={lastUsedMethod}
+                  loadingProvider={loadingProvider}
+                  onSelect={handleOAuthSignIn}
+                />
 
                 {/* 3. SAML SSO */}
                 <div className="w-full flex flex-col">
@@ -858,59 +935,13 @@ export function VercelAuthPreview({ initialMode = "login" }: VercelAuthPreviewPr
                 </h1>
 
                 {/* Stacked Options */}
-                <div className="w-full flex flex-col gap-2.5">
-                  {/* Google with 'Last Used' */}
-                  <div className="relative w-full">
-                    <button
-                      type="button"
-                      onClick={() => handleOAuthSignIn("google")}
-                      disabled={loadingProvider !== null}
-                      className="w-full h-11 px-4 rounded-md bg-[#161616] hover:bg-[#1d1d1d] border border-[#2a2a2a] hover:border-[#383838] text-sm text-neutral-200 font-medium flex items-center justify-center gap-2.5 transition-all shadow-sm disabled:opacity-50 cursor-pointer"
-                    >
-                      {loadingProvider === "google" ? (
-                        <IconLoader2 className="size-4 animate-spin text-neutral-200" />
-                      ) : (
-                        <svg className="size-4 shrink-0" viewBox="0 0 24 24">
-                          <path
-                            fill="#4285F4"
-                            d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-                          />
-                          <path
-                            fill="#34A853"
-                            d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-                          />
-                          <path
-                            fill="#FBBC05"
-                            d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
-                          />
-                          <path
-                            fill="#EA4335"
-                            d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
-                          />
-                        </svg>
-                      )}
-                      <span>Continue with Google</span>
-                    </button>
-
-                    <span className="absolute -top-2.5 right-3 px-2 py-0.5 rounded-full bg-[#0070f3] text-white text-[10px] font-semibold tracking-wide uppercase">
-                      Last Used
-                    </span>
-                  </div>
-
-                  {/* GitHub */}
-                  <button
-                    type="button"
-                    onClick={() => handleOAuthSignIn("github")}
-                    disabled={loadingProvider !== null}
-                    className="w-full h-11 px-4 rounded-md bg-[#161616] hover:bg-[#1d1d1d] border border-[#2a2a2a] hover:border-[#383838] text-sm text-neutral-200 font-medium flex items-center justify-center gap-2.5 transition-all shadow-sm disabled:opacity-50 cursor-pointer"
-                  >
-                    {loadingProvider === "github" ? (
-                      <IconLoader2 className="size-4 animate-spin text-white" />
-                    ) : (
-                      <IconBrandGithub className="size-4 text-white" />
-                    )}
-                    <span>Continue with GitHub</span>
-                  </button>
+                <div className="w-full flex flex-col gap-3">
+                  <OAuthButtons
+                    surface="signup"
+                    lastUsedMethod={lastUsedMethod}
+                    loadingProvider={loadingProvider}
+                    onSelect={handleOAuthSignIn}
+                  />
 
                   {/* SAML SSO */}
                   <button
@@ -963,13 +994,18 @@ export function VercelAuthPreview({ initialMode = "login" }: VercelAuthPreviewPr
                       >
                         <span>Continue with Email</span>
                         <span>→</span>
+                        {lastUsedMethod === "email" && <LastUsedBadge inline />}
                       </button>
                     ) : (
                       <motion.form
                         initial={{ opacity: 0, height: 0 }}
                         animate={{ opacity: 1, height: "auto" }}
                         onSubmit={handleEmailSubmit}
-                        className="flex flex-col gap-2 pt-1"
+                        className={
+                          lastUsedMethod === "email"
+                            ? "flex flex-col gap-3.5 pt-1"
+                            : "flex flex-col gap-2 pt-1"
+                        }
                       >
                         <input
                           type="email"
@@ -980,20 +1016,23 @@ export function VercelAuthPreview({ initialMode = "login" }: VercelAuthPreviewPr
                           disabled={loadingProvider !== null}
                           className="w-full h-10 px-3.5 rounded-md bg-[#161616] border border-[#2a2a2a] text-xs text-white placeholder:text-[#666] focus:border-[#404040] focus:outline-none disabled:opacity-50"
                         />
-                        <button
-                          type="submit"
-                          disabled={loadingProvider !== null}
-                          className="w-full h-9 rounded-md bg-[#ededed] hover:bg-white text-black text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-                        >
-                          {loadingProvider === "email-check" || loadingProvider === "send-otp" ? (
-                            <>
-                              <IconLoader2 className="size-3.5 animate-spin text-black" />
-                              <span>Sending Code...</span>
-                            </>
-                          ) : (
-                            <span>Create Account with Email</span>
-                          )}
-                        </button>
+                        <div className="relative w-full">
+                          <button
+                            type="submit"
+                            disabled={loadingProvider !== null}
+                            className="w-full h-9 rounded-md bg-[#ededed] hover:bg-white text-black text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                          >
+                            {loadingProvider === "email-check" || loadingProvider === "send-otp" ? (
+                              <>
+                                <IconLoader2 className="size-3.5 animate-spin text-black" />
+                                <span>Sending Code...</span>
+                              </>
+                            ) : (
+                              <span>Create Account with Email</span>
+                            )}
+                          </button>
+                          {lastUsedMethod === "email" && <LastUsedBadge />}
+                        </div>
                       </motion.form>
                     )}
                   </div>
