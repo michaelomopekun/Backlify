@@ -20,7 +20,6 @@ import {
   IconLogout,
 } from "@tabler/icons-react";
 
-import { cn } from "@/lib/utils";
 import type { CurrentUser } from "@/lib/current-user";
 import { signOut } from "next-auth/react";
 import {
@@ -65,6 +64,9 @@ const projectNav = [
   { label: "Restores", href: "/restores", icon: IconRestore },
 ];
 
+const sidebarMenuButtonClass =
+  "text-sm text-muted-foreground gap-3 h-11 rounded-md cursor-pointer transition-colors group-data-[collapsible=icon]:size-11 group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:justify-center";
+
 // ─── Brand Mark ────────────────────────────────────────────────────────────
 
 function BrandMark() {
@@ -106,14 +108,9 @@ export function OrgSidebar({ user, orgId, orgName }: OrgSidebarProps) {
                     asChild
                     isActive={isActive}
                     tooltip={item.label}
-                    className={cn(
-                      "text-sm gap-3 h-9 rounded-md transition-all group-data-[collapsible=icon]:size-9 group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:justify-center",
-                      isActive
-                        ? "!bg-[#202020] !text-white font-medium border border-[#2c2c2c] shadow-xs [&_svg]:!text-white"
-                        : "text-[#777777] hover:!text-white hover:bg-[#161616]"
-                    )}
+                    className={sidebarMenuButtonClass}
                   >
-                    <Link href={href}>
+                    <Link href={href} aria-current={isActive ? "page" : undefined}>
                       <item.icon className="size-4 shrink-0" />
                       <span className="truncate group-data-[collapsible=icon]:hidden">{item.label}</span>
                     </Link>
@@ -185,14 +182,9 @@ export function ProjectSidebar({
                     asChild
                     isActive={isActive}
                     tooltip={item.label}
-                    className={cn(
-                      "text-sm gap-3 h-9 rounded-md transition-all group-data-[collapsible=icon]:size-9 group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:justify-center",
-                      isActive
-                        ? "!bg-[#202020] !text-white font-medium border border-[#2c2c2c] shadow-xs [&_svg]:!text-white"
-                        : "text-[#777777] hover:!text-white hover:bg-[#161616]"
-                    )}
+                    className={sidebarMenuButtonClass}
                   >
-                    <Link href={href}>
+                    <Link href={href} aria-current={isActive ? "page" : undefined}>
                       <item.icon className="size-4 shrink-0" />
                       <span className="truncate group-data-[collapsible=icon]:hidden">{item.label}</span>
                     </Link>
@@ -212,14 +204,12 @@ export function ProjectSidebar({
                 asChild
                 isActive={pathname.startsWith(`${base}/settings`)}
                 tooltip="Project Settings"
-                className={cn(
-                  "text-sm gap-3 h-9 rounded-md transition-all group-data-[collapsible=icon]:size-9 group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:justify-center",
-                  pathname.startsWith(`${base}/settings`)
-                    ? "!bg-[#202020] !text-white font-medium border border-[#2c2c2c] shadow-xs [&_svg]:!text-white"
-                    : "text-[#777777] hover:!text-white hover:bg-[#161616]"
-                )}
+                className={sidebarMenuButtonClass}
               >
-                <Link href={`${base}/settings`}>
+                <Link
+                  href={`${base}/settings`}
+                  aria-current={pathname.startsWith(`${base}/settings`) ? "page" : undefined}
+                >
                   <IconSettings className="size-4 shrink-0" />
                   <span className="truncate group-data-[collapsible=icon]:hidden">Project Settings</span>
                 </Link>
