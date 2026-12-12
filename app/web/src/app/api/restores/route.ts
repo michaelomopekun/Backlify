@@ -5,8 +5,9 @@ import { restoreQueue } from "@/lib/queues";
 import { RESTORE_JOB_STATUS, RestoreJobStatusType } from "shared/constants/restoreJobStatus";
 import { RestoreRepository } from "db";
 import { validateSafeDatabaseUrl } from "shared/config/security";
-import { authorizeBackupFile } from "@/lib/auth-guard";
+import { authorizeBackupFile, authorizeProject } from "@/lib/auth-guard";
 import { checkRateLimit, rateLimitResponse, attachRateLimitHeaders } from "@/lib/rate-limit";
+import { mapRestoreJobToDrill, RESTORE_DRILLS_PAGE_SIZE } from "@/lib/restore-drills";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +15,47 @@ const CreateRestoreInputSchema = z.object({
   backupFileId: z.string().min(1, "Backup File ID is required"),
   targetDatabaseUrl: z.string().url("Invalid database URL format"),
 });
+
+export async function GET(req: NextRequest) {
+  try {
+    const { searchParams } = new URL(req.url);
+    const projectId = searchParams.get("projectId");
+    const rawOffset = searchParams.get("offset") ?? "0";
+    const offset = Number(rawOffset);
+    const search = searchParams.get("search")?.trim() ?? "";
+
+    if (!projectId) {
+      return NextResponse.json({ success: false, error: "Project ID is required." }, { status: 400 });
+    }
+    if (!Number.isSafeInteger(offset) || offset < 0 || offset > 100_000) {
+      return NextResponse.json({ success: false, error: "Invalid restore history offset." }, { status: 400 });
+    }
+    if (search.length > 200) {
+      return NextResponse.json({ success: false, error: "Search must be 200 characters or fewer." }, { status: 400 });
+    }
+
+    const projectAuth = await authorizeProject(projectId, "member");
+    if (!projectAuth.authorized) return projectAuth.response;
+
+    const rows = await RestoreRepository.listRestoreJobsByProjectIdPage(projectId, {
+      limit: RESTORE_DRILLS_PAGE_SIZE + 1,
+      offset,
+      search,
+    });
+
+    return NextResponse.json({
+      success: true,
+      drills: rows.slice(0, RESTORE_DRILLS_PAGE_SIZE).map(mapRestoreJobToDrill),
+      hasMore: rows.length > RESTORE_DRILLS_PAGE_SIZE,
+    });
+  } catch (error) {
+    console.error("Failed to list restore history:", error);
+    return NextResponse.json(
+      { success: false, error: "Could not load restore history." },
+      { status: 500 }
+    );
+  }
+}
 
 export async function POST(req: NextRequest) {
   try {
