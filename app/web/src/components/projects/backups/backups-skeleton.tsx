@@ -46,28 +46,28 @@ export function BackupsSkeleton() {
         <StatCard
           icon={IconDatabaseImport}
           label="Total Snapshots"
-          value={<Skeleton className="h-7 w-12 bg-white/[0.08]" />}
+          value={<Skeleton className="h-5 w-12 bg-white/[0.08]" />}
           sub={<Skeleton className="h-3.5 w-28 bg-white/[0.04]" />}
           accent="text-emerald-400"
         />
         <StatCard
           icon={IconCloudUpload}
           label="Total Stored"
-          value={<Skeleton className="h-7 w-20 bg-white/[0.08]" />}
+          value={<Skeleton className="h-5 w-20 bg-white/[0.08]" />}
           sub={<Skeleton className="h-3.5 w-36 bg-white/[0.04]" />}
           accent="text-blue-400"
         />
         <StatCard
           icon={IconShieldCheck}
           label="Success Rate"
-          value={<Skeleton className="h-7 w-16 bg-white/[0.08]" />}
+          value={<Skeleton className="h-5 w-16 bg-white/[0.08]" />}
           sub={<Skeleton className="h-3.5 w-24 bg-white/[0.04]" />}
           accent="text-emerald-400"
         />
         <StatCard
           icon={IconClock}
           label="Next Scheduled"
-          value={<Skeleton className="h-7 w-10 bg-white/[0.08]" />}
+          value={<Skeleton className="h-5 w-10 bg-white/[0.08]" />}
           sub="Check schedules page"
           accent="text-muted-foreground"
         />

@@ -50,28 +50,28 @@ export function RestoresSkeleton() {
         <StatCard
           icon={IconClock}
           label="Recovery Point (RPO)"
-          value={<Skeleton className="h-7 w-20 bg-white/[0.08]" />}
+          value={<Skeleton className="h-5 w-20 bg-white/[0.08]" />}
           sub={<Skeleton className="h-3.5 w-28 bg-white/[0.04]" />}
           accent="text-muted-foreground"
         />
         <StatCard
           icon={IconBolt}
           label="Estimated RTO"
-          value={<Skeleton className="h-7 w-12 bg-white/[0.08]" />}
+          value={<Skeleton className="h-5 w-12 bg-white/[0.08]" />}
           sub="Average drill duration"
           accent="text-indigo-400"
         />
         <StatCard
           icon={IconShieldCheck}
           label="Last Verified Drill"
-          value={<Skeleton className="h-7 w-24 bg-white/[0.08]" />}
+          value={<Skeleton className="h-5 w-24 bg-white/[0.08]" />}
           sub={<Skeleton className="h-3.5 w-24 bg-white/[0.04]" />}
           accent="text-emerald-400"
         />
         <StatCard
           icon={IconRefresh}
           label="DR Readiness Score"
-          value={<Skeleton className="h-7 w-14 bg-white/[0.08]" />}
+          value={<Skeleton className="h-5 w-14 bg-white/[0.08]" />}
           sub={<Skeleton className="h-3.5 w-28 bg-white/[0.04]" />}
           accent="text-emerald-400"
         />
