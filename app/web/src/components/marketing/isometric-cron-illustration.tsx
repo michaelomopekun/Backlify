@@ -286,16 +286,6 @@ export function IsometricCronIllustration({
             animation-fill-mode: both !important;
             animation-play-state: var(--illos-play, running) !important;
           }
-          @media (prefers-reduced-motion: reduce) {
-            .li-cron * { animation: none !important; }
-            .li-cron .j0 { transform: translate(55.43px, 32px); }
-            .li-cron .j1 { transform: translate(110.85px, 64px); }
-            .li-cron .j2 { transform: translate(166.28px, 96px); }
-            .li-cron .j3 .jo,
-            .li-cron .j4 .jo,
-            .li-cron .j5 .jo,
-            .li-cron .j6 .jo { opacity: 0; }
-          }
         `}</style>
 
         {/* ── Base Footing & Pedestal ── */}

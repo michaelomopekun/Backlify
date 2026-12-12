@@ -279,17 +279,6 @@ export function IsometricAlertIllustration({
             animation-fill-mode: both !important;
             animation-play-state: var(--illos-play, running) !important;
           }
-          @media (prefers-reduced-motion: reduce) {
-            .li-notifications * { animation: none !important; }
-            .li-notifications .cm0 { transform: translate(0px, 0px); }
-            .li-notifications .ct0 { opacity: 1; }
-            .li-notifications .cm1 { transform: translate(0px, 37px); }
-            .li-notifications .ct1 { opacity: 0; }
-            .li-notifications .cm2 { transform: translate(0px, 74px); }
-            .li-notifications .ct2 { opacity: 0; }
-            .li-notifications .cm3 .co,
-            .li-notifications .cm4 .co { opacity: 0; }
-          }
         `}</style>
 
         {/* ── Device Stand Base ── */}

@@ -204,13 +204,6 @@ export function IsometricReplicationIllustration({
             animation-fill-mode: both !important;
             animation-play-state: var(--illos-play, running) !important;
           }
-          @media (prefers-reduced-motion: reduce) {
-            .li-replication * { animation: none !important; }
-            .li-replication .primary-pulse { opacity: 0; }
-            .li-replication .packet-left,
-            .li-replication .packet-right { opacity: 0; }
-            .li-replication .replica-catchup { opacity: 0; }
-          }
         `}</style>
 
         {/* ── Connecting Streaming Conduits (Dashed branching lines) ── */}

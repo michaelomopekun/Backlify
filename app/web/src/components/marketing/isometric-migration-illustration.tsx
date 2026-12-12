@@ -205,9 +205,6 @@ export function IsometricMigrationIllustration({
             animation-fill-mode: both !important;
             animation-play-state: var(--illos-play, running) !important;
           }
-          @media (prefers-reduced-motion: reduce) {
-            .li-migration * { animation: none !important; }
-          }
         `}</style>
 
         {/* Transfer Path / Arrow */}
