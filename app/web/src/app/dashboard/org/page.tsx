@@ -2,6 +2,7 @@ import Link from "next/link";
 import { IconSearch, IconBuilding, IconPlus } from "@tabler/icons-react";
 import { Button } from "@/components/ui/button";
 import { OrganizationRepository, ProjectRepository, UserRepository } from "db";
+import { isOrganizationPro } from "shared";
 import { requireCurrentUser } from "@/lib/current-user";
 import { OrgPickerHeader } from "@/components/layout/org-picker-header";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -12,7 +13,17 @@ export default async function OrgSelectionPage() {
   const user = await requireCurrentUser();
 
   // Fetch orgs for this user (both owned and member memberships)
-  let orgs: Array<{ id: string; name: string; slug: string; userId: string; createdAt: Date; updatedAt: Date }> = [];
+  let orgs: Array<{
+    id: string;
+    name: string;
+    slug: string;
+    userId: string;
+    plan: string;
+    subscriptionStatus: string | null;
+    subscriptionEndsAt: Date | null;
+    createdAt: Date;
+    updatedAt: Date;
+  }> = [];
   try {
     orgs = await UserRepository.getUserOrganizations(user.id);
     if (orgs.length === 0) {
@@ -90,7 +101,7 @@ export default async function OrgSelectionPage() {
                     <div>
                       <p className="text-sm font-medium text-foreground">{org.name}</p>
                       <p className="text-xs text-muted-foreground">
-                        Free Plan · {projectCount} {projectCount === 1 ? "project" : "projects"}
+                        {isOrganizationPro(org) ? "Pro Plan" : "Free Plan"} · {projectCount} {projectCount === 1 ? "project" : "projects"}
                       </p>
                     </div>
                   </Link>
