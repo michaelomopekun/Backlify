@@ -1,6 +1,5 @@
 import { SchedulesPageClient } from "@/components/projects/schedules/schedules-page-client";
 import { ProjectRepository, ScheduleRepository, OrganizationRepository } from "db";
-import { isOrganizationPro } from "shared";
 import { redirect } from "next/navigation";
 
 export const metadata = {
@@ -27,8 +26,8 @@ export default async function SchedulesPage({
     project = fetchedProject;
     rawSchedules = fetchedSchedules;
     if (project?.orgId) {
-      const org = await OrganizationRepository.getOrganizationById(project.orgId);
-      isPro = isOrganizationPro(org);
+      const billingContext = await OrganizationRepository.getBillingContextForOrganization(project.orgId);
+      isPro = billingContext?.isPro ?? false;
     }
   } catch (err) {
     console.error("Failed to fetch schedules:", err);

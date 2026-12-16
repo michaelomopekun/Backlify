@@ -109,7 +109,7 @@ export function UpgradeDialog({
             <DialogTitle className="text-base font-semibold">Upgrade to Backlify Pro</DialogTitle>
           </div>
           <DialogDescription className="text-xs text-[#888888]">
-            Automate your database resilience with high-frequency backups, automated disaster recovery drills, and expanded cloud storage.
+              One subscription covers every organization you own. Pro storage and project limits are shared across your account.
           </DialogDescription>
         </DialogHeader>
 
@@ -145,7 +145,7 @@ export function UpgradeDialog({
         {/* Pricing Summary Card */}
         <div className="my-3 p-4 rounded-lg bg-[#141414] border border-[#242424] flex items-baseline justify-between">
           <div>
-            <div className="text-xs text-[#888888] font-medium">Pro Subscription</div>
+            <div className="text-xs text-[#888888] font-medium">Account-wide Pro</div>
             <div className="text-2xl font-bold text-white mt-0.5">
               {displayPrice}
               <span className="text-xs text-[#888888] font-normal">{periodLabel}</span>
@@ -165,11 +165,11 @@ export function UpgradeDialog({
         <div className="space-y-2 py-1 text-xs">
           <div className="flex items-center gap-2 text-neutral-300">
             <IconCheck className="size-3.5 text-emerald-400 shrink-0" />
-            <span><strong>50 GB Cloud Storage</strong> (1,000x Free Tier limit)</span>
+            <span><strong>50 GB shared cloud storage</strong> across owned organizations</span>
           </div>
           <div className="flex items-center gap-2 text-neutral-300">
             <IconCheck className="size-3.5 text-emerald-400 shrink-0" />
-            <span><strong>Hourly Backups</strong> & continuous snapshot scheduling</span>
+            <span><strong>Up to 50 projects</strong> across owned organizations</span>
           </div>
           <div className="flex items-center gap-2 text-neutral-300">
             <IconCheck className="size-3.5 text-emerald-400 shrink-0" />
@@ -209,7 +209,7 @@ export function UpgradeDialog({
           <p className="text-[11px] text-center text-[#666666]">
             {selectedCurrency === "NGN"
               ? "Secured by Paystack. Supports Nigerian Cards, Bank Transfer & USSD."
-              : "Secured by Stripe. Cancel anytime from your organization dashboard."}
+              : "Secured by Stripe. Manage or cancel from your account billing page."}
           </p>
         </DialogFooter>
       </DialogContent>

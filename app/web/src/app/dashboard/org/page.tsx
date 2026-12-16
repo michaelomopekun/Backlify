@@ -2,7 +2,6 @@ import Link from "next/link";
 import { IconSearch, IconBuilding, IconPlus } from "@tabler/icons-react";
 import { Button } from "@/components/ui/button";
 import { OrganizationRepository, ProjectRepository, UserRepository } from "db";
-import { isOrganizationPro } from "shared";
 import { requireCurrentUser } from "@/lib/current-user";
 import { OrgPickerHeader } from "@/components/layout/org-picker-header";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -33,6 +32,12 @@ export default async function OrgSelectionPage() {
   } catch {
     // DB not yet migrated or unavailable
   }
+  const billingByOwner = new Map<string, boolean>();
+  const ownerIds = [...new Set(orgs.map((org) => org.userId))];
+  await Promise.all(ownerIds.map(async (ownerId) => {
+    const context = await OrganizationRepository.getBillingAccountContext(ownerId);
+    billingByOwner.set(ownerId, context.isPro);
+  }));
 
   let allProjects: Array<{ id: string; orgId: string }> = [];
   try {
@@ -101,7 +106,7 @@ export default async function OrgSelectionPage() {
                     <div>
                       <p className="text-sm font-medium text-foreground">{org.name}</p>
                       <p className="text-xs text-muted-foreground">
-                        {isOrganizationPro(org) ? "Pro Plan" : "Free Plan"} · {projectCount} {projectCount === 1 ? "project" : "projects"}
+                        {billingByOwner.get(org.userId) ? "Pro Plan" : "Free Plan"} · {projectCount} {projectCount === 1 ? "project" : "projects"}
                       </p>
                     </div>
                   </Link>

@@ -4,7 +4,6 @@ import { useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import {
-  IconCreditCard,
   IconCheck,
   IconLoader2,
   IconSparkles,
@@ -56,6 +55,9 @@ export interface BillingPageProps {
     subscriptionEndsAt?: Date | string | null;
     billingEmail?: string | null;
     projectsCount: number;
+    accountOrganizationsCount: number;
+    legacySubscriptionCount: number;
+    canManageBilling: boolean;
   };
   user: {
     id: string;
@@ -64,19 +66,23 @@ export interface BillingPageProps {
   };
 }
 
-export function BillingPageClient({ organization, user }: BillingPageProps) {
+export function BillingPageClient({
+  organization,
+  user,
+  initialUpgradeOpen = false,
+}: BillingPageProps & { initialUpgradeOpen?: boolean }) {
   const router = useRouter();
   const searchParams = useSearchParams();
 
   const isPro = organization.plan === "pro";
 
   // Upgrade modal & Portal state
-  const [isUpgradeModalOpen, setIsUpgradeModalOpen] = useState(false);
+  const [isUpgradeModalOpen, setIsUpgradeModalOpen] = useState(initialUpgradeOpen);
   const [isPortalLoading, setIsPortalLoading] = useState(false);
 
   // Invoices state
   const [invoices, setInvoices] = useState<InvoiceItem[]>([]);
-  const [isLoadingInvoices, setIsLoadingInvoices] = useState(true);
+  const [isLoadingInvoices, setIsLoadingInvoices] = useState(organization.canManageBilling);
 
   // Billing email state
   const initialEmail = organization.billingEmail || user.email || "";
@@ -92,21 +98,21 @@ export function BillingPageClient({ organization, user }: BillingPageProps) {
   useEffect(() => {
     const billingParam = searchParams.get("billing");
     if (billingParam === "success") {
-      toast.success("🎉 Upgrade successful! Your organization is now on the Pro Plan.");
+      toast.success("Pro is active across the organizations you own.");
       router.replace(window.location.pathname);
     } else if (billingParam === "canceled") {
       toast.info("Checkout was canceled.");
       router.replace(window.location.pathname);
     }
 
-    if (searchParams.get("upgrade") === "true") {
-      setIsUpgradeModalOpen(true);
-    }
   }, [searchParams, router]);
 
   // Fetch past invoices
   useEffect(() => {
-    setIsLoadingInvoices(true);
+    if (!organization.canManageBilling) {
+      return;
+    }
+
     fetch(`/api/billing/invoices?orgId=${organization.id}`)
       .then((res) => res.json())
       .then((data) => {
@@ -120,7 +126,7 @@ export function BillingPageClient({ organization, user }: BillingPageProps) {
       .finally(() => {
         setIsLoadingInvoices(false);
       });
-  }, [organization.id]);
+  }, [organization.id, organization.canManageBilling]);
 
   // Handle Stripe Customer Portal
   const handleOpenPortal = async () => {
@@ -188,7 +194,7 @@ export function BillingPageClient({ organization, user }: BillingPageProps) {
           Billing & Subscription
         </h1>
         <p className="text-xs sm:text-sm text-muted-foreground mt-1">
-          Manage your organization&apos;s subscription plan, view past invoices, and configure billing recipients.
+          Manage your account&apos;s subscription, shared across every organization you own.
         </p>
       </div>
 
@@ -197,7 +203,7 @@ export function BillingPageClient({ organization, user }: BillingPageProps) {
         <div className="space-y-1">
           <h2 className="text-sm font-semibold text-foreground font-sans">Subscription Plan</h2>
           <p className="text-xs text-muted-foreground leading-relaxed">
-            Each organization has its own subscription plan, billing cycle, and backup resource quotas.
+            One account subscription covers all organizations you own. Usage limits are shared across them.
           </p>
         </div>
 
@@ -224,43 +230,58 @@ export function BillingPageClient({ organization, user }: BillingPageProps) {
                 </div>
                 <p className="text-xs text-muted-foreground">
                   {isPro
-                    ? `Active subscription · ${organization.billingProvider === "paystack" ? "₦2,000 / month" : "$3 / month"}`
-                    : "Free Tier (Active) · 1 of 1 Free Organizations used"}
+                    ? `Active account subscription · ${organization.billingProvider === "paystack" ? "Paystack" : "Stripe"}`
+                    : "Free Tier (Active) · 1 organization included"}
                 </p>
               </div>
 
               {isPro ? (
-                <Button
-                  size="sm"
-                  onClick={handleOpenPortal}
-                  disabled={isPortalLoading}
-                  className="h-8.5 px-3.5 text-xs font-medium bg-white text-black hover:bg-neutral-200 transition-colors shrink-0"
-                >
-                  {isPortalLoading ? (
-                    <>
-                      <IconLoader2 className="size-3.5 mr-1.5 animate-spin text-black" />
-                      Loading...
-                    </>
-                  ) : (
-                    <>
-                      Manage Subscription
-                      <IconExternalLink className="size-3.5 ml-1.5" />
-                    </>
-                  )}
-                </Button>
+                organization.canManageBilling && organization.billingProvider === "stripe" ? (
+                  <Button
+                    size="sm"
+                    onClick={handleOpenPortal}
+                    disabled={isPortalLoading}
+                    className="h-8.5 px-3.5 text-xs font-medium bg-white text-black hover:bg-neutral-200 transition-colors shrink-0"
+                  >
+                    {isPortalLoading ? (
+                      <>
+                        <IconLoader2 className="size-3.5 mr-1.5 animate-spin text-black" />
+                        Loading...
+                      </>
+                    ) : (
+                      <>
+                        Manage Subscription
+                        <IconExternalLink className="size-3.5 ml-1.5" />
+                      </>
+                    )}
+                  </Button>
+                ) : organization.canManageBilling ? (
+                  <Badge variant="outline">Manage through Paystack</Badge>
+                ) : (
+                  <Badge variant="outline">Managed by organization owner</Badge>
+                )
               ) : (
-                <Button
-                  size="sm"
-                  onClick={() => setIsUpgradeModalOpen(true)}
-                  className="h-8.5 px-3.5 text-xs font-medium bg-white text-black hover:bg-neutral-200 transition-colors shrink-0"
-                >
-                  <IconSparkles className="size-3.5 mr-1.5 text-black" />
-                  Upgrade to Pro
-                </Button>
+                organization.canManageBilling ? (
+                  <Button
+                    size="sm"
+                    onClick={() => setIsUpgradeModalOpen(true)}
+                    className="h-8.5 px-3.5 text-xs font-medium bg-white text-black hover:bg-neutral-200 transition-colors shrink-0"
+                  >
+                    <IconSparkles className="size-3.5 mr-1.5 text-black" />
+                    Upgrade to Pro
+                  </Button>
+                ) : (
+                  <Badge variant="outline">Billing managed by organization owner</Badge>
+                )
               )}
             </CardHeader>
 
             <CardContent className="p-5 sm:p-6 space-y-6">
+              {organization.legacySubscriptionCount > 1 && (
+                <div role="alert" className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3.5 text-xs text-amber-100">
+                  More than one organization subscription was found on this account. Pro access is shared, but existing payment agreements are not merged or canceled. Review them with your payment provider to avoid duplicate renewals.
+                </div>
+              )}
               {/* Notice Banner */}
               {!isPro ? (
                 <div className="p-3.5 rounded-lg bg-[#141414] border border-[#242424] text-xs text-muted-foreground flex items-start gap-3">
@@ -270,7 +291,7 @@ export function BillingPageClient({ organization, user }: BillingPageProps) {
                       This organization is limited by the included Free usage.
                     </p>
                     <p className="text-[11.5px] leading-relaxed">
-                      Free tier organizations are capped at 2 databases and 50 MB backup storage with daily schedules. To run hourly automated backups, unlimited disaster recovery drills, and up to 50 databases, upgrade to Pro.
+                      Your account&apos;s Free plan includes 2 databases and 50 MB storage shared across its organizations. Upgrade once for 50 databases, 50 GB storage, and Pro features everywhere you are the owner.
                     </p>
                   </div>
                 </div>
@@ -282,7 +303,7 @@ export function BillingPageClient({ organization, user }: BillingPageProps) {
                       Pro subscription active with full enterprise features.
                     </p>
                     <p className="text-[11.5px] text-emerald-400/80 mt-0.5">
-                      Your organization has 50 GB storage, hourly backups, custom cron schedules, and unlimited disaster recovery drills enabled.
+                      Your account has 50 GB storage and Pro features shared across {organization.accountOrganizationsCount} owned {organization.accountOrganizationsCount === 1 ? "organization" : "organizations"}.
                     </p>
                   </div>
                 </div>
@@ -367,7 +388,7 @@ export function BillingPageClient({ organization, user }: BillingPageProps) {
                   </div>
                   <p className="text-xs font-medium text-foreground">No invoices yet</p>
                   <p className="text-[11px] text-muted-foreground max-w-sm mx-auto">
-                    When your organization upgrades or renews its monthly subscription, receipts will be listed here automatically.
+                    Receipts for your account subscription will appear here after payment or renewal.
                   </p>
                 </div>
               ) : (
@@ -440,6 +461,7 @@ export function BillingPageClient({ organization, user }: BillingPageProps) {
         </div>
 
         <div className="md:col-span-2">
+          {organization.canManageBilling ? (
           <form onSubmit={handleSaveBillingEmail}>
             <Card className="border-border/60 bg-card/60 py-0 gap-0 overflow-hidden shadow-xs">
               <CardContent className="p-5 sm:p-6 space-y-4">
@@ -498,6 +520,13 @@ export function BillingPageClient({ organization, user }: BillingPageProps) {
               </CardFooter>
             </Card>
           </form>
+          ) : (
+            <Card className="border-border/60 bg-card/60">
+              <CardContent className="p-5 text-xs text-muted-foreground">
+                The organization owner manages billing details for this account.
+              </CardContent>
+            </Card>
+          )}
         </div>
       </div>
 

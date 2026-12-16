@@ -24,7 +24,7 @@ export default async function OrgTeamPage({ params }: Props) {
   }
 
   // Fetch team members
-  let members: any[] = [];
+  let members: Awaited<ReturnType<typeof OrganizationRepository.getOrganizationMembers>> = [];
   try {
     members = await OrganizationRepository.getOrganizationMembers(orgId);
     // If no members are recorded yet, seed current user as owner
@@ -43,14 +43,15 @@ export default async function OrgTeamPage({ params }: Props) {
     console.error("Failed to fetch organization members:", err);
   }
 
+  const billingContext = await OrganizationRepository.getBillingAccountContext(org.userId);
   const organizationData = {
     id: org.id,
     name: org.name,
     slug: org.slug,
     userId: org.userId,
-    plan: (org as any).plan || "free",
-    billingProvider: (org as any).billingProvider || null,
-    subscriptionEndsAt: (org as any).subscriptionEndsAt || null,
+    plan: billingContext.isPro ? "pro" : "free",
+    billingProvider: billingContext.subscription.billingProvider || null,
+    subscriptionEndsAt: billingContext.subscription.subscriptionEndsAt || null,
   };
 
   const currentUserData = {

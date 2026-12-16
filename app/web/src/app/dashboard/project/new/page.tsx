@@ -2,7 +2,7 @@ import { requireCurrentUser } from "@/lib/current-user";
 import { OrganizationRepository, UserRepository, ProjectRepository } from "db";
 import { OrgPickerHeader } from "@/components/layout/org-picker-header";
 import { NewProjectForm } from "@/components/projects/new/new-project-form";
-import { isOrganizationPro, getOrganizationMaxProjects } from "shared";
+import { getOrganizationMaxProjects } from "shared";
 import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
@@ -41,11 +41,13 @@ export default async function NewProjectPage({ searchParams }: Props) {
     selectedOrg = userOrgs[0];
   }
 
-  const fullOrg = await OrganizationRepository.getOrganizationById(selectedOrg.id);
-  const orgProjects = (await ProjectRepository.getAllProjects()).filter((p) => p.orgId === selectedOrg.id);
-  const isPro = isOrganizationPro(fullOrg);
-  const maxProjects = getOrganizationMaxProjects(fullOrg);
-  const projectCount = orgProjects.length;
+  const billingContext = await OrganizationRepository.getBillingContextForOrganization(selectedOrg.id);
+  const accountProjects = billingContext
+    ? await ProjectRepository.getProjectsByOrgIds(billingContext.organizationIds)
+    : [];
+  const isPro = billingContext?.isPro ?? false;
+  const maxProjects = getOrganizationMaxProjects(billingContext?.subscription);
+  const projectCount = accountProjects.length;
 
   return (
     <div className="min-h-screen flex flex-col bg-background">

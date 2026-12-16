@@ -1,6 +1,5 @@
 import { RestoresPageClient } from "@/components/projects/restores/restores-page-client";
 import { ProjectRepository, BackupRepository, RestoreRepository, OrganizationRepository } from "db";
-import { isOrganizationPro } from "shared";
 import { redirect } from "next/navigation";
 import { formatBytes } from "@/lib/format";
 import {
@@ -59,14 +58,17 @@ export default async function RestoresPage({
     };
 
     if (project?.orgId) {
-      const org = await OrganizationRepository.getOrganizationById(project.orgId);
-      isPro = isOrganizationPro(org);
+      const billingContext = await OrganizationRepository.getBillingContextForOrganization(project.orgId);
+      isPro = billingContext?.isPro ?? false;
 
       const startOfMonth = new Date();
       startOfMonth.setUTCDate(1);
       startOfMonth.setUTCHours(0, 0, 0, 0);
 
-      monthlyDrillsUsed = await RestoreRepository.countMonthlyDrillsForOrg(org.id, startOfMonth);
+      monthlyDrillsUsed = await RestoreRepository.countMonthlyDrillsForOrganizations(
+        billingContext?.organizationIds ?? [project.orgId],
+        startOfMonth
+      );
     }
   } catch {}
 
