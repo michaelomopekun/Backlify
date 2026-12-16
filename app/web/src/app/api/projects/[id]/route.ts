@@ -4,7 +4,6 @@ import { ProjectRepository, ScheduleRepository, BackupFileRepository, Organizati
 import { backupQueue } from "@/lib/queues";
 import { StorageService } from "shared/config/storage";
 import { logger } from "shared/config/logger";
-import { isOrganizationPro } from "shared";
 import { maskDatabaseUrl } from "shared/config/encryption";
 import { validateSafeDatabaseUrl, validateSafeWebhookUrl, validateSafeHost, detectDatabaseEngine } from "shared/config/security";
 import { authorizeProject } from "@/lib/auth-guard";
@@ -136,8 +135,8 @@ export async function PATCH(
     }
 
     // Verify Organization Plan Restrictions
-    const org = auth.org;
-    const isPro = isOrganizationPro(org);
+    const billingContext = await OrganizationRepository.getBillingContextForOrganization(auth.org.id);
+    const isPro = billingContext?.isPro ?? false;
 
     if (!isPro) {
       if (

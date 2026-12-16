@@ -6,7 +6,7 @@ import { v4 as uuidv4 } from "uuid";
 import { BackupRepository, OrganizationRepository, ProjectRepository, ScheduleRepository, BackupFileRepository } from "db";
 import { BACKUP_JOB_STATUS } from "shared/constants/backupJobStatus";
 import type { BackupJobStatusType } from "shared/constants/backupJobStatus";
-import { getOrganizationMaxProjects, isOrganizationPro, isCronAllowedForPlan, StorageService } from "shared";
+import { getOrganizationMaxProjects, getOrganizationStorageLimitBytes, isCronAllowedForPlan, StorageService } from "shared";
 import { validateSafeDatabaseUrl } from "shared/config/security";
 import { getCurrentUser } from "@/lib/current-user";
 import { getUserOrgRole, hasMinRole } from "@/lib/auth-guard";
@@ -41,31 +41,18 @@ export async function triggerBackup(projectId: string) {
       return { error: "Too many backup triggers queued. Please wait a few moments." };
     }
 
-    // Enforce Tier Storage Quota (50 MB on Free, 50 GB on Pro)
-    let isPro = false;
-    let storageLimitBytes = 50 * 1024 * 1024; // 50 MB Free tier
-    try {
-      if (project.orgId) {
-        const org = await OrganizationRepository.getOrganizationById(project.orgId);
-        if (org && (org as any).plan === "pro") {
-          isPro = true;
-          storageLimitBytes = 50 * 1024 * 1024 * 1024; // 50 GB Pro tier
-        }
-      }
-    } catch {}
-
-    let currentStorageBytes = 0;
-    try {
-      if (project.orgId) {
-        const stats = await BackupRepository.getActiveStorageStatsForOrg(project.orgId);
-        currentStorageBytes = stats.totalBytes;
-      } else {
-        const stats = await BackupRepository.getActiveStorageStatsForProjects([projectId]);
-        currentStorageBytes = stats.totalBytes;
-      }
-    } catch (err) {
-      console.warn("Storage quota check failed, continuing backup:", err);
-    }
+    const billingContext = project.orgId
+      ? await OrganizationRepository.getBillingContextForOrganization(project.orgId)
+      : null;
+    const isPro = billingContext?.isPro ?? false;
+    const storageLimitBytes = getOrganizationStorageLimitBytes(billingContext?.subscription);
+    const accountProjects = billingContext
+      ? await ProjectRepository.getProjectsByOrgIds(billingContext.organizationIds)
+      : [];
+    const storageProjectIds = accountProjects.length > 0
+      ? accountProjects.map((accountProject) => accountProject.id)
+      : [projectId];
+    const currentStorageBytes = (await BackupRepository.getActiveStorageStatsForProjects(storageProjectIds)).totalBytes;
 
     if (currentStorageBytes >= storageLimitBytes) {
       return {
@@ -146,14 +133,15 @@ export async function createProject(formData: FormData) {
       return { error: "Forbidden: Only organization admins and owners can add databases." };
     }
 
-    // Enforce Plan Database Quota (2 on Free, 50 on Pro)
-    const orgProjects = (await ProjectRepository.getAllProjects()).filter((p) => p.orgId === orgId);
-    const maxProjects = getOrganizationMaxProjects(existingOrg);
-    if (orgProjects.length >= maxProjects) {
+    const billingContext = await OrganizationRepository.getBillingContextForOrganization(orgId);
+    if (!billingContext) return { error: "Organization billing account not found." };
+    const accountProjects = await ProjectRepository.getProjectsByOrgIds(billingContext.organizationIds);
+    const maxProjects = getOrganizationMaxProjects(billingContext.subscription);
+    if (accountProjects.length >= maxProjects) {
       return {
-        error: isOrganizationPro(existingOrg)
+        error: billingContext.isPro
           ? `Pro tier project limit reached (${maxProjects} max). Contact support for enterprise scale.`
-          : `Free plan limit reached (${maxProjects} databases max). Upgrade to Pro to connect up to 50 databases.`,
+          : `Free plan limit reached (${maxProjects} databases across your organizations). Upgrade to Pro to connect up to 50 databases.`,
       };
     }
 
@@ -167,7 +155,7 @@ export async function createProject(formData: FormData) {
     });
 
     if (cronExpression) {
-      if (!isCronAllowedForPlan(cronExpression, existingOrg)) {
+      if (!isCronAllowedForPlan(cronExpression, billingContext.subscription)) {
         return {
           error: "Sub-daily / hourly backup frequencies require a Pro plan subscription. Free plans support daily backups.",
         };
@@ -224,8 +212,10 @@ export async function updateRetention(projectId: string, retentionCount: number)
       return { error: "Forbidden: Only admins and owners can adjust retention policies." };
     }
 
-    const org = project.orgId ? await OrganizationRepository.getOrganizationById(project.orgId) : null;
-    if (!isOrganizationPro(org) && retentionCount > 7) {
+    const billingContext = project.orgId
+      ? await OrganizationRepository.getBillingContextForOrganization(project.orgId)
+      : null;
+    if (!billingContext?.isPro && retentionCount > 7) {
       return {
         error: "Free plan retention is limited to 7 backups. Upgrade to Pro for up to 90 days retention.",
       };

@@ -1,7 +1,7 @@
 import { RestoreJobStatusType, RESTORE_JOB_STATUS } from "shared/constants/restoreJobStatus";
 
 import { db } from "../../client";
-import { and, eq, desc, gte, ilike, or, sql } from "drizzle-orm";
+import { and, eq, desc, gte, ilike, or, sql, inArray } from "drizzle-orm";
 
 import { restoreJobs } from "../../schema/restore-job";
 import { backupFiles } from "../../schema/backup-file";
@@ -277,8 +277,13 @@ export class RestoreRepository {
     }
 
     static async countMonthlyDrillsForOrg(orgId: string, sinceDate: Date): Promise<number> {
+        return this.countMonthlyDrillsForOrganizations([orgId], sinceDate);
+    }
+
+    static async countMonthlyDrillsForOrganizations(orgIds: string[], sinceDate: Date): Promise<number> {
+        if (orgIds.length === 0) return 0;
         try {
-            logger.info({ orgId, sinceDate }, "Counting monthly drills for organization");
+            logger.info({ orgIds, sinceDate }, "Counting monthly drills for billing account");
             const result = await db
                 .select({ count: sql<number>`count(*)::int` })
                 .from(restoreJobs)
@@ -287,7 +292,7 @@ export class RestoreRepository {
                 .innerJoin(projects, eq(backupJobs.projectId, projects.id))
                 .where(
                     and(
-                        eq(projects.orgId, orgId),
+                        inArray(projects.orgId, orgIds),
                         eq(restoreJobs.targetDatabaseUrl, "headless:drill"),
                         gte(restoreJobs.createdAt, sinceDate)
                     )
@@ -295,8 +300,8 @@ export class RestoreRepository {
 
             return Number(result[0]?.count || 0);
         } catch (error) {
-            logger.error({ orgId, error }, "Failed to count monthly drills for org");
-            return 0;
+            logger.error({ orgIds, error }, "Failed to count monthly drills for billing account");
+            throw error;
         }
     }
 

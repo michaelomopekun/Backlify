@@ -8,7 +8,6 @@ import { RESTORE_JOB_STATUS } from "shared/constants/restoreJobStatus";
 import { BACKUP_JOB_STATUS } from "shared/constants/backupJobStatus";
 import type { RestoreJobStatusType } from "shared/constants/restoreJobStatus";
 import { emitJobTelemetry, getJobTelemetryHistory } from "shared/config/job-telemetry";
-import { isOrganizationPro } from "shared/config/billing";
 import { validateSafeDatabaseUrl } from "shared/config/security";
 import { getCurrentUser } from "@/lib/current-user";
 import { getUserOrgRole, hasMinRole } from "@/lib/auth-guard";
@@ -140,14 +139,16 @@ export async function triggerDrill(projectId: string, backupFileId?: string) {
     }
 
     // Enforce Disaster Recovery Drill Quotas (1/mo on Free, Unlimited on Pro)
-    const org = project.orgId ? await OrganizationRepository.getOrganizationById(project.orgId) : null;
-    if (!isOrganizationPro(org)) {
+    const billingContext = project.orgId
+      ? await OrganizationRepository.getBillingContextForOrganization(project.orgId)
+      : null;
+    if (!billingContext?.isPro) {
       const startOfMonth = new Date();
       startOfMonth.setUTCDate(1);
       startOfMonth.setUTCHours(0, 0, 0, 0);
 
-      const drillsThisMonth = org
-        ? await RestoreRepository.countMonthlyDrillsForOrg(org.id, startOfMonth)
+      const drillsThisMonth = billingContext?.organizationIds.length
+        ? await RestoreRepository.countMonthlyDrillsForOrganizations(billingContext.organizationIds, startOfMonth)
         : await RestoreRepository.countMonthlyDrillsForProject(projectId, startOfMonth);
 
       if (drillsThisMonth >= 1) {
