@@ -1,5 +1,7 @@
 /**
  * Backlify Billing & Monetization Constants and Helpers
+ * One account subscription covers every organization the account owns.
+ * Storage and project quotas are pooled across those organizations.
  * Purchasing Power Parity (PPP):
  * - International: $3 / month ($30 / year with 2 months free) via Stripe
  * - Nigeria: ₦2,000 / month (₦20,000 / year with 2 months free) via Paystack
@@ -51,7 +53,7 @@ export interface SubscriptionOwner {
 }
 
 /**
- * Checks whether an organization is on the active Pro subscription plan.
+ * Checks whether the supplied account or legacy organization has active Pro.
  */
 export function isOrganizationPro(org?: SubscriptionOwner | null): boolean {
   if (!org) return false;
@@ -70,7 +72,7 @@ export function isOrganizationPro(org?: SubscriptionOwner | null): boolean {
 }
 
 /**
- * Returns the effective storage quota limit in bytes for an organization.
+ * Returns the storage quota in bytes for the account that owns the organization.
  */
 export function getOrganizationStorageLimitBytes(org?: SubscriptionOwner | null): number {
   return isOrganizationPro(org)
@@ -79,7 +81,7 @@ export function getOrganizationStorageLimitBytes(org?: SubscriptionOwner | null)
 }
 
 /**
- * Returns the maximum allowed connected projects/databases for an organization.
+ * Returns the account-wide maximum connected projects/databases.
  */
 export function getOrganizationMaxProjects(org?: SubscriptionOwner | null): number {
   return isOrganizationPro(org)
@@ -88,7 +90,7 @@ export function getOrganizationMaxProjects(org?: SubscriptionOwner | null): numb
 }
 
 /**
- * Returns the maximum allowed disaster recovery drills per month for an organization.
+ * Returns the maximum allowed disaster recovery drills per month for the account.
  * Free tier includes 1 drill per calendar month; Pro is unlimited.
  */
 export function getOrganizationMaxMonthlyDrills(org?: SubscriptionOwner | null): number {
