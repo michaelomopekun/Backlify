@@ -38,12 +38,14 @@ export async function POST(req: NextRequest) {
       case "checkout.session.completed": {
         const session = event.data.object as Stripe.Checkout.Session;
         const orgId = session.metadata?.orgId;
+        const org = orgId ? await OrganizationRepository.getOrganizationById(orgId) : null;
+        const userId = session.metadata?.userId || org?.userId;
 
-        if (orgId) {
+        if (userId) {
           const subscriptionId = typeof session.subscription === "string" ? session.subscription : session.subscription?.id;
           const customerId = typeof session.customer === "string" ? session.customer : session.customer?.id;
 
-          await OrganizationRepository.updateSubscription(orgId, {
+          await OrganizationRepository.updateAccountSubscription(userId, {
             plan: "pro",
             billingProvider: "stripe",
             subscriptionId: subscriptionId || null,
@@ -51,7 +53,17 @@ export async function POST(req: NextRequest) {
             subscriptionStatus: "active",
           });
 
-          logger.info({ orgId, subscriptionId }, "Organization upgraded to Pro via Stripe Checkout");
+          if (orgId && session.metadata?.billingScope !== "account") {
+            await OrganizationRepository.updateSubscription(orgId, {
+              plan: "pro",
+              billingProvider: "stripe",
+              subscriptionId: subscriptionId || null,
+              customerId: customerId || null,
+              subscriptionStatus: "active",
+            });
+          }
+
+          logger.info({ userId, orgId, subscriptionId }, "Billing account upgraded to Pro via Stripe Checkout");
         }
         break;
       }
@@ -59,21 +71,39 @@ export async function POST(req: NextRequest) {
       case "customer.subscription.updated": {
         const subscription = event.data.object as Stripe.Subscription;
         const orgId = subscription.metadata?.orgId;
+        const org = orgId ? await OrganizationRepository.getOrganizationById(orgId) : null;
+        const userId = subscription.metadata?.userId || org?.userId;
 
-        if (orgId) {
+        if (userId) {
           const status = subscription.status === "active" ? "active" : subscription.status === "past_due" ? "past_due" : "canceled";
           const currentPeriodEnd = (subscription as any).current_period_end
             ? new Date((subscription as any).current_period_end * 1000)
             : null;
+          const plan = status === "active" || (status === "canceled" && currentPeriodEnd && currentPeriodEnd > new Date())
+            ? "pro"
+            : "free";
 
-          await OrganizationRepository.updateSubscription(orgId, {
-            plan: status === "active" ? "pro" : "free",
+          await OrganizationRepository.updateAccountSubscription(userId, {
+            plan,
             billingProvider: "stripe",
+            subscriptionId: subscription.id,
+            customerId: typeof subscription.customer === "string" ? subscription.customer : subscription.customer.id,
             subscriptionStatus: status,
             subscriptionEndsAt: currentPeriodEnd,
           });
 
-          logger.info({ orgId, status }, "Updated organization subscription via Stripe");
+          if (orgId && subscription.metadata?.billingScope !== "account") {
+            await OrganizationRepository.updateSubscription(orgId, {
+              plan,
+              billingProvider: "stripe",
+              subscriptionId: subscription.id,
+              customerId: typeof subscription.customer === "string" ? subscription.customer : subscription.customer.id,
+              subscriptionStatus: status,
+              subscriptionEndsAt: currentPeriodEnd,
+            });
+          }
+
+          logger.info({ userId, orgId, status }, "Updated billing account subscription via Stripe");
         }
         break;
       }
@@ -81,15 +111,27 @@ export async function POST(req: NextRequest) {
       case "customer.subscription.deleted": {
         const subscription = event.data.object as Stripe.Subscription;
         const orgId = subscription.metadata?.orgId;
+        const org = orgId ? await OrganizationRepository.getOrganizationById(orgId) : null;
+        const userId = subscription.metadata?.userId || org?.userId;
 
-        if (orgId) {
-          await OrganizationRepository.updateSubscription(orgId, {
+        if (userId) {
+          await OrganizationRepository.updateAccountSubscription(userId, {
             plan: "free",
             billingProvider: "stripe",
+            subscriptionId: subscription.id,
             subscriptionStatus: "canceled",
           });
 
-          logger.info({ orgId }, "Organization downgraded to Free via Stripe subscription cancel");
+          if (orgId && subscription.metadata?.billingScope !== "account") {
+            await OrganizationRepository.updateSubscription(orgId, {
+              plan: "free",
+              billingProvider: "stripe",
+              subscriptionId: subscription.id,
+              subscriptionStatus: "canceled",
+            });
+          }
+
+          logger.info({ userId, orgId }, "Billing account downgraded to Free via Stripe subscription cancel");
         }
         break;
       }

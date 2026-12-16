@@ -61,13 +61,12 @@ export async function POST(
       return auth.response;
     }
 
-    const org = auth.org;
-
-    if (!canOrganizationInviteMembers(org)) {
+    const billingContext = await OrganizationRepository.getBillingContextForOrganization(id);
+    if (!canOrganizationInviteMembers(billingContext?.subscription)) {
       return NextResponse.json(
         {
           success: false,
-          error: "Free tier organizations are limited to 1 member (Solo Owner). Upgrade to Pro to invite team members.",
+          error: "Free accounts are limited to one member per organization. Upgrade your account to invite teammates.",
         },
         { status: 403 }
       );

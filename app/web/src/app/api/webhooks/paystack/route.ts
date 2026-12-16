@@ -36,22 +36,31 @@ export async function POST(req: NextRequest) {
       case "charge.success": {
         const data = event.data;
         const orgId = data.metadata?.orgId;
+        const org = orgId ? await OrganizationRepository.getOrganizationById(orgId) : null;
+        const userId = data.metadata?.userId || org?.userId;
 
-        if (orgId) {
+        if (userId) {
           const isAnnual = data.metadata?.billingPeriod === "annual";
           const nextRenewal = new Date();
           nextRenewal.setDate(nextRenewal.getDate() + (isAnnual ? 365 : 30));
 
-          await OrganizationRepository.updateSubscription(orgId, {
+          const subscriptionId = data.subscription?.subscription_code || data.reference;
+          const customerId = data.customer?.customer_code || null;
+          const subscription = {
             plan: "pro",
             billingProvider: "paystack",
-            subscriptionId: data.subscription?.subscription_code || data.reference,
-            customerId: data.customer?.customer_code || null,
+            subscriptionId,
+            customerId,
             subscriptionStatus: "active",
             subscriptionEndsAt: nextRenewal,
-          });
+          } as const;
 
-          logger.info({ orgId, reference: data.reference }, "Upgraded organization to Pro via Paystack webhook");
+          await OrganizationRepository.updateAccountSubscription(userId, subscription);
+          if (orgId && data.metadata?.billingScope !== "account") {
+            await OrganizationRepository.updateSubscription(orgId, subscription);
+          }
+
+          logger.info({ userId, orgId, reference: data.reference }, "Upgraded billing account to Pro via Paystack webhook");
         }
         break;
       }
@@ -60,15 +69,21 @@ export async function POST(req: NextRequest) {
       case "subscription.not_renew": {
         const data = event.data;
         const orgId = data.metadata?.orgId;
+        const org = orgId ? await OrganizationRepository.getOrganizationById(orgId) : null;
+        const userId = data.metadata?.userId || org?.userId;
 
-        if (orgId) {
-          await OrganizationRepository.updateSubscription(orgId, {
+        if (userId) {
+          const subscription = {
             plan: "free",
             billingProvider: "paystack",
             subscriptionStatus: "canceled",
-          });
+          } as const;
+          await OrganizationRepository.updateAccountSubscription(userId, subscription);
+          if (orgId && data.metadata?.billingScope !== "account") {
+            await OrganizationRepository.updateSubscription(orgId, subscription);
+          }
 
-          logger.info({ orgId }, "Downgraded organization via Paystack subscription disabled webhook");
+          logger.info({ userId, orgId }, "Downgraded billing account via Paystack subscription disabled webhook");
         }
         break;
       }

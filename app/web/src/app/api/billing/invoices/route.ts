@@ -20,10 +20,11 @@ export async function GET(req: NextRequest) {
     }
 
     // Verify organization exists
-    const org = await OrganizationRepository.getOrganizationById(orgId);
-    if (!org) {
+    const billingContext = await OrganizationRepository.getBillingContextForOrganization(orgId);
+    if (!billingContext) {
       return NextResponse.json({ success: false, error: "Organization not found" }, { status: 404 });
     }
+    const org = billingContext.organization;
 
     // Verify user is a member of this organization
     const members = await OrganizationRepository.getOrganizationMembers(orgId);
@@ -31,13 +32,17 @@ export async function GET(req: NextRequest) {
     if (!isMember) {
       return NextResponse.json({ success: false, error: "Forbidden" }, { status: 403 });
     }
+    if (org.userId !== user.id) {
+      return NextResponse.json({ success: false, error: "Only the organization owner can view account invoices." }, { status: 403 });
+    }
 
     // Fetch invoices from Stripe if customerId exists
-    if (org.customerId && process.env.STRIPE_SECRET_KEY) {
+    const customerId = billingContext.subscription.customerId;
+    if (billingContext.subscription.billingProvider === "stripe" && customerId && process.env.STRIPE_SECRET_KEY) {
       try {
         const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
         const stripeInvoices = await stripe.invoices.list({
-          customer: org.customerId,
+          customer: customerId,
           limit: 24,
         });
 

@@ -25,10 +25,14 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, error: "Missing orgId" }, { status: 400 });
     }
 
-    const org = await OrganizationRepository.getOrganizationById(orgId);
-    if (!org || !org.customerId) {
+    const billingContext = await OrganizationRepository.getBillingContextForOrganization(orgId);
+    if (!billingContext || billingContext.ownerId !== user.id) {
+      return NextResponse.json({ success: false, error: "Only the organization owner can manage account billing." }, { status: 403 });
+    }
+    const { subscription } = billingContext;
+    if (subscription.billingProvider !== "stripe" || !subscription.customerId) {
       return NextResponse.json(
-        { success: false, error: "No active Stripe customer found for this organization." },
+        { success: false, error: "No Stripe billing account was found for this subscription." },
         { status: 400 }
       );
     }
@@ -36,8 +40,8 @@ export async function POST(req: NextRequest) {
     const appUrl = process.env.APP_URL || "https://backlify.space";
 
     const portalSession = await stripe.billingPortal.sessions.create({
-      customer: org.customerId,
-      return_url: `${appUrl}/dashboard/org/${orgId}/settings`,
+      customer: subscription.customerId,
+      return_url: `${appUrl}/dashboard/org/${orgId}/billing`,
     });
 
     return NextResponse.json({ success: true, url: portalSession.url });

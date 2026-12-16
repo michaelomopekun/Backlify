@@ -40,29 +40,21 @@ export async function PATCH(
       return NextResponse.json({ success: false, error: "Organization not found" }, { status: 404 });
     }
 
-    // Verify user is an owner or admin of this organization
-    const members = await OrganizationRepository.getOrganizationMembers(orgId);
-    const userMember = members.find(
-      (m) => m.userId === user.id || m.email.toLowerCase() === user.email.toLowerCase()
-    );
-    const isOwnerOrAdmin = org.userId === user.id || userMember?.role === "owner" || userMember?.role === "admin";
-    if (!isOwnerOrAdmin) {
+    if (org.userId !== user.id) {
       return NextResponse.json(
-        { success: false, error: "Only organization owners and admins can update billing details." },
+        { success: false, error: "Only the organization owner can update account billing details." },
         { status: 403 }
       );
     }
 
-    // Update organization billing email in database
-    await OrganizationRepository.updateOrganization(orgId, {
-      billingEmail: trimmedEmail,
-    });
+    const billingContext = await OrganizationRepository.getBillingAccountContext(user.id);
+    await OrganizationRepository.updateBillingAccountEmail(user.id, trimmedEmail);
 
     // Optionally sync with Stripe Customer
-    if (org.customerId && process.env.STRIPE_SECRET_KEY) {
+    if (billingContext.subscription.billingProvider === "stripe" && billingContext.subscription.customerId && process.env.STRIPE_SECRET_KEY) {
       try {
         const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
-        await stripe.customers.update(org.customerId, {
+        await stripe.customers.update(billingContext.subscription.customerId, {
           email: trimmedEmail,
         });
       } catch (stripeErr) {
