@@ -76,7 +76,7 @@ const VARIANT_STYLES: Record<ButtonVariant, {
   amber: {
     bg: "#FFB31F",
     border: "#ffe5a9ff",
-    text: "#080B14",
+    text: "#000000",
     hoverBg: "#fabc48ff",
     hoverBorder: "#f6dda4ff",
   },

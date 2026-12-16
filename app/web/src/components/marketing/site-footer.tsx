@@ -201,7 +201,7 @@ export function SiteFooter({ className }: SiteFooterProps) {
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="inline-flex items-center justify-center px-3.5 py-1.5 rounded-[6px] text-[12.5px] font-medium bg-[#FFB31F] text-[#080B14] hover:bg-[#FFAF1A] active:scale-[0.98] transition-all duration-150 cursor-pointer disabled:opacity-50"
+                  className="inline-flex items-center justify-center px-3.5 py-1.5 rounded-[6px] text-[12.5px] font-medium bg-[#FFB31F] text-[#000000] hover:bg-[#FFAF1A] active:scale-[0.98] transition-all duration-150 cursor-pointer disabled:opacity-50"
                 >
                   {isSubmitting ? "Subscribing..." : "Subscribe"}
                 </button>

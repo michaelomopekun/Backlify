@@ -140,7 +140,7 @@ function ChartTooltip({
   const point = payload[0].payload;
 
   return (
-    <div className="rounded-xl border border-white/20 bg-[#0F172A]/90 p-3.5 text-xs shadow-2xl backdrop-blur-md">
+    <div className="rounded-xl border border-white/20 bg-[#111111]/90 p-3.5 text-xs shadow-2xl backdrop-blur-md">
       <p className="mb-2 font-['JetBrains_Mono',monospace] font-bold text-white">
         {point.label}
       </p>
