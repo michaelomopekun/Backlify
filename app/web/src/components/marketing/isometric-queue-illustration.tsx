@@ -288,24 +288,6 @@ export function IsometricQueueIllustration({
             animation-fill-mode: both !important;
             animation-play-state: var(--illos-play, running) !important;
           }
-          @media (prefers-reduced-motion: reduce) {
-            .li-queue * { animation: none !important; }
-            .li-queue .j0 { transform: translate(-197.45px, -114px); }
-            .li-queue .j0 .jo { opacity: 1; transform: none; }
-            .li-queue .j0 .jf { opacity: 1; }
-            .li-queue .j1 { transform: translate(-131.64px, -76px); }
-            .li-queue .j1 .jo { opacity: 1; transform: none; }
-            .li-queue .j1 .jf { opacity: 0; }
-            .li-queue .j2 { transform: translate(-65.82px, -38px); }
-            .li-queue .j2 .jo { opacity: 1; transform: none; }
-            .li-queue .j2 .jf { opacity: 0; }
-            .li-queue .j3 { transform: translate(0px, 0px); }
-            .li-queue .j3 .jo { opacity: 1; transform: none; }
-            .li-queue .j3 .jf { opacity: 0; }
-            .li-queue .j4 .jo,
-            .li-queue .j5 .jo,
-            .li-queue .flash { opacity: 0; }
-          }
         `}</style>
 
         {/* ── Worker Engine Chassis ── */}

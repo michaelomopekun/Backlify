@@ -47,7 +47,7 @@ export function NewOrgForm() {
           Create a new organization
         </CardTitle>
         <CardDescription className="text-xs text-muted-foreground leading-relaxed">
-          Organizations are a way to group your projects. Each organization can be configured with different team members and billing settings.
+          Organizations group your projects and teams. Your account plan applies to every organization you own.
         </CardDescription>
       </CardHeader>
 
@@ -117,31 +117,15 @@ export function NewOrgForm() {
             </div>
           </div>
 
-          {/* Row 3: Plan */}
+          {/* Account plan applies to every organization owned by the account. */}
           <div className="px-6 py-5 grid grid-cols-1 md:grid-cols-[200px_1fr] gap-4 items-start">
             <div>
-              <label className="text-xs font-medium text-foreground block">
-                Subscription Plan
-              </label>
-              <p className="text-[11px] text-muted-foreground mt-0.5 leading-relaxed">
-                Choose a tier that fits your needs.
-              </p>
+              <span className="text-xs font-medium text-foreground block">Account plan</span>
+              <p className="text-[11px] text-muted-foreground mt-0.5 leading-relaxed">One subscription, shared across your organizations.</p>
             </div>
 
-            <div className="space-y-1.5">
-              <Select defaultValue="free" disabled={isSubmitting}>
-                <SelectTrigger className="bg-muted/30 border-border text-sm h-9">
-                  <SelectValue placeholder="Select plan" />
-                </SelectTrigger>
-                <SelectContent className="border-border bg-popover">
-                  <SelectItem value="free">Free - $0/month</SelectItem>
-                  <SelectItem value="pro">Pro - $25/month</SelectItem>
-                  <SelectItem value="team">Team - $599/month</SelectItem>
-                </SelectContent>
-              </Select>
-              <p className="text-[11px] text-muted-foreground">
-                Free tier includes 2 database projects, 50 snapshots, and 50 MB storage.
-              </p>
+            <div className="rounded-md border border-border bg-muted/30 px-3 py-2.5 text-xs text-muted-foreground leading-relaxed">
+              Free includes one organization, 2 projects, and 50 MB storage. Pro raises the account limits to 50 projects and 50 GB shared storage.
             </div>
           </div>
         </CardContent>

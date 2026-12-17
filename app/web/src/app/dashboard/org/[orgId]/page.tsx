@@ -12,7 +12,7 @@ import {
 } from "@tabler/icons-react";
 import { ProjectRepository, OrganizationRepository, BackupRepository, ScheduleRepository } from "db";
 import { requireCurrentUser } from "@/lib/current-user";
-import { isOrganizationPro, BILLING_CONFIG } from "shared/config/billing";
+import { getOrganizationMaxProjects, getOrganizationStorageLimitBytes, BILLING_CONFIG } from "shared/config/billing";
 import { Box } from "lucide-react";
 import { EmptyState } from "@/components/shared/empty-state";
 
@@ -24,9 +24,9 @@ interface Props {
 
 export default async function OrgProjectsPage({ params }: Props) {
   const { orgId } = await params;
-  const user = await requireCurrentUser();
+  await requireCurrentUser();
 
-  let org: { id: string; name: string; slug: string } | null = null;
+  let org: { id: string; name: string; slug: string; userId: string } | null = null;
   try {
     org = await OrganizationRepository.getOrganizationById(orgId);
   } catch {}
@@ -36,15 +36,13 @@ export default async function OrgProjectsPage({ params }: Props) {
     redirect("/dashboard/org");
   }
 
-  const orgName = org.name;
-  const isPro = isOrganizationPro(org as any);
-  const storageLimitBytes = isPro
-    ? BILLING_CONFIG.QUOTAS.PRO.STORAGE_LIMIT_BYTES
-    : BILLING_CONFIG.QUOTAS.FREE.STORAGE_LIMIT_BYTES;
+  const billingContext = await OrganizationRepository.getBillingContextForOrganization(orgId);
+  const isPro = billingContext?.isPro ?? false;
+  const storageLimitBytes = getOrganizationStorageLimitBytes(billingContext?.subscription);
   const storageLimitLabel = isPro
     ? BILLING_CONFIG.QUOTAS.PRO.STORAGE_LIMIT_LABEL
     : BILLING_CONFIG.QUOTAS.FREE.STORAGE_LIMIT_LABEL;
-  const maxProjects = isPro ? BILLING_CONFIG.QUOTAS.PRO.MAX_PROJECTS : BILLING_CONFIG.QUOTAS.FREE.MAX_PROJECTS;
+  const maxProjects = getOrganizationMaxProjects(billingContext?.subscription);
   const maxSnapshots = isPro ? 500 : 50;
   const maxSchedules = isPro ? 50 : 3;
 
@@ -53,19 +51,22 @@ export default async function OrgProjectsPage({ params }: Props) {
     dbProjects = await ProjectRepository.getProjectsByOrgIds([orgId]);
   } catch {}
 
-  const orgProjectIds = dbProjects.map((p) => p.id);
+  const accountProjects = billingContext
+    ? await ProjectRepository.getProjectsByOrgIds(billingContext.organizationIds)
+    : dbProjects;
+  const accountProjectIds = accountProjects.map((p) => p.id);
 
   let activeSnapshotsCount = 0;
   let totalStorageBytes = 0;
   try {
-    const stats = await BackupRepository.getActiveStorageStatsForOrg(orgId);
+    const stats = await BackupRepository.getActiveStorageStatsForProjects(accountProjectIds);
     activeSnapshotsCount = stats.count;
     totalStorageBytes = stats.totalBytes;
   } catch {}
 
   let activeSchedulesCount = 0;
   try {
-    const orgSchedules = await ScheduleRepository.getSchedulesByProjectIds(orgProjectIds);
+    const orgSchedules = await ScheduleRepository.getSchedulesByProjectIds(accountProjectIds);
     activeSchedulesCount = orgSchedules.filter((s) => s.isActive).length;
   } catch {}
 
@@ -219,7 +220,7 @@ export default async function OrgProjectsPage({ params }: Props) {
 
                   <div className="space-y-3 pt-1">
                     {[
-                      { label: "Projects", value: `${displayProjects.length}`, limit: `${maxProjects}` },
+                      { label: "Projects", value: `${accountProjects.length}`, limit: `${maxProjects}` },
                       { label: "Active snapshots", value: `${activeSnapshotsCount}`, limit: `${maxSnapshots}` },
                       { label: "Storage used", value: storageUsedStr, limit: storageLimitLabel },
                       { label: "Active schedules", value: `${activeSchedulesCount}`, limit: `${maxSchedules}` },

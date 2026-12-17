@@ -19,7 +19,7 @@ export default function OrgBillingLoading() {
             Billing & Subscription
           </h1>
           <p className="text-xs sm:text-sm text-muted-foreground mt-1">
-            Manage your organization&apos;s subscription plan, view past invoices, and configure billing recipients.
+            Manage your account subscription, shared across every organization you own.
           </p>
         </div>
 
@@ -29,7 +29,7 @@ export default function OrgBillingLoading() {
           <div className="space-y-1">
             <h2 className="text-sm font-semibold text-foreground font-sans">Subscription Plan</h2>
             <p className="text-xs text-muted-foreground leading-relaxed">
-              Each organization has its own subscription plan, billing cycle, and backup resource quotas.
+              One account subscription covers all organizations you own. Usage limits are shared across them.
             </p>
           </div>
 

@@ -646,11 +646,11 @@ export function BacklifyProCardAdapted({
         </li>
         <li className="flex items-center gap-3 text-[#fef3c7]">
           <CloudStorageIcon className="text-amber-400" />
-          <span className="text-[13.5px] leading-tight font-normal">50 GB managed cloud storage</span>
+          <span className="text-[13.5px] leading-tight font-normal">50 GB shared storage across owned organizations</span>
         </li>
         <li className="flex items-center gap-3 text-[#fef3c7]">
           <DatabaseIcon className="text-amber-400" />
-          <span className="text-[13.5px] leading-tight font-normal">50 active database connections</span>
+          <span className="text-[13.5px] leading-tight font-normal">50 projects across owned organizations</span>
         </li>
         <li className="flex items-center gap-3 text-[#fef3c7]">
           <StorageVaultIcon className="text-amber-400" />

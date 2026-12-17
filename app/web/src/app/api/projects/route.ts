@@ -6,6 +6,7 @@ import { logger } from "shared/config/logger";
 import { maskDatabaseUrl } from "shared/config/encryption";
 import { validateSafeDatabaseUrl } from "shared/config/security";
 import { requireAuth, authorizeOrg } from "@/lib/auth-guard";
+import { getOrganizationMaxProjects } from "shared/config/billing";
 
 export const dynamic = "force-dynamic";
 
@@ -37,6 +38,24 @@ export async function POST(req: NextRequest) {
     const orgAuth = await authorizeOrg(orgId, "admin");
     if (!orgAuth.authorized) {
       return orgAuth.response;
+    }
+
+    const billingContext = await OrganizationRepository.getBillingContextForOrganization(orgId);
+    if (!billingContext) {
+      return NextResponse.json({ success: false, error: "Organization billing account not found." }, { status: 404 });
+    }
+    const accountProjects = await ProjectRepository.getProjectsByOrgIds(billingContext.organizationIds);
+    const maxProjects = getOrganizationMaxProjects(billingContext.subscription);
+    if (accountProjects.length >= maxProjects) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: billingContext.isPro
+            ? `Pro plan limit reached (${maxProjects} projects across your account).`
+            : `Free plan limit reached (${maxProjects} projects across your account). Upgrade to Pro for up to 50 projects.`,
+        },
+        { status: 403 }
+      );
     }
 
     // SSRF Defense: Ensure database URL does not point to internal networks or cloud metadata

@@ -7,7 +7,6 @@ import { logger } from "shared/config/logger";
 import { backupQueue } from "./backup.queue";
 
 import { BackupRepository, ProjectRepository, ScheduleRepository, BackupFileRepository, OrganizationRepository, RestoreRepository } from "db";
-import { isOrganizationPro } from "shared";
 import { RESTORE_JOB_STATUS, RestoreJobStatusType } from "shared/constants/restoreJobStatus";
 import { restoreQueue } from "../../restore/queue/restore.queue";
 
@@ -408,8 +407,8 @@ backupWorker.on("completed", async (job) => {
 
             // 2. Pro-Exclusive Feature: Automated Restore Verification Drill on new snapshot!
             if (project?.orgId && project.notifyOnDrill !== false && backupFile) {
-                const org = await OrganizationRepository.getOrganizationById(project.orgId);
-                if (isOrganizationPro(org)) {
+                const billingContext = await OrganizationRepository.getBillingContextForOrganization(project.orgId);
+                if (billingContext?.isPro) {
                     const drillJobId = `drill-auto-${uuidv4().substring(0, 12)}`;
                     await RestoreRepository.saveRestoreJob({
                         jobId: drillJobId,
@@ -432,7 +431,7 @@ backupWorker.on("completed", async (job) => {
                     );
 
                     logger.info(
-                        { drillJobId, projectId: project.id, orgId: org.id },
+                        { drillJobId, projectId: project.id, orgId: project.orgId },
                         "Pro Feature: Automatically enqueued Disaster Recovery verification drill for new snapshot"
                     );
                 }

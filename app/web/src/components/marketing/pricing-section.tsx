@@ -114,7 +114,7 @@ export function PricingSection({
 
             {/* ── Footnote Note under Pricing Cards ── */}
             <p className="mt-6 text-[13px] text-[#8a8f98] leading-relaxed text-left">
-              Local and customer-bucket checkpoints are outside Cloud backup limits. Encrypt them on every plan with your own key.
+              One Pro subscription covers every organization you own. Its 50 GB storage and 50-project limit are shared across your account. Local and customer-bucket checkpoints are outside Cloud backup limits.
             </p>
           </div>
         </div>

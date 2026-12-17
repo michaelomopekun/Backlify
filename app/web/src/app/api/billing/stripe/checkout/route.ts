@@ -37,10 +37,16 @@ export async function POST(req: NextRequest) {
     }
 
     // Verify user membership / permission
-    const members = await OrganizationRepository.getOrganizationMembers(orgId);
-    const isMember = members.some((m) => m.userId === user.id || m.email === user.email);
-    if (!isMember && org.userId !== user.id) {
-      return NextResponse.json({ success: false, error: "Forbidden: Not an organization member." }, { status: 403 });
+    if (org.userId !== user.id) {
+      return NextResponse.json({ success: false, error: "Only the organization owner can manage account billing." }, { status: 403 });
+    }
+
+    const billingContext = await OrganizationRepository.getBillingAccountContext(user.id);
+    if (billingContext.isPro) {
+      return NextResponse.json(
+        { success: false, error: "Your account already has an active Pro subscription covering all organizations you own." },
+        { status: 409 }
+      );
     }
 
     const appUrl = process.env.APP_URL || "https://backlify.space";
@@ -52,7 +58,9 @@ export async function POST(req: NextRequest) {
     const session = await stripe.checkout.sessions.create({
       payment_method_types: ["card"],
       mode: "subscription",
-      customer_email: user.email,
+      ...(billingContext.subscription.billingProvider === "stripe" && billingContext.subscription.customerId
+        ? { customer: billingContext.subscription.customerId }
+        : { customer_email: user.email }),
       line_items: [
         {
           price_data: {
@@ -64,8 +72,8 @@ export async function POST(req: NextRequest) {
             product_data: {
               name: isAnnual ? "Backlify Pro Plan (Annual)" : "Backlify Pro Plan (Monthly)",
               description: isAnnual
-                ? "Annual subscription (2 months free) — 50 GB Cloud Storage, Hourly Backups, Automated DR Drills & Custom Webhooks."
-                : "50 GB Cloud Storage, Hourly Backups, Automated DR Drills & Custom Webhooks.",
+                ? "Annual account subscription (2 months free) — shared across owned organizations, with 50 GB Cloud Storage, Hourly Backups, Automated DR Drills & Custom Webhooks."
+                : "Account subscription shared across owned organizations, with 50 GB Cloud Storage, Hourly Backups, Automated DR Drills & Custom Webhooks.",
             },
           },
           quantity: 1,
@@ -75,6 +83,7 @@ export async function POST(req: NextRequest) {
         orgId,
         userId: user.id,
         plan: "pro",
+        billingScope: "account",
         billingPeriod: isAnnual ? "annual" : "monthly",
         provider: "stripe",
       },
@@ -83,11 +92,12 @@ export async function POST(req: NextRequest) {
           orgId,
           userId: user.id,
           plan: "pro",
+          billingScope: "account",
           billingPeriod: isAnnual ? "annual" : "monthly",
         },
       },
-      success_url: `${appUrl}/dashboard/org/${orgId}/settings?billing=success`,
-      cancel_url: `${appUrl}/dashboard/org/${orgId}/settings?billing=canceled`,
+      success_url: `${appUrl}/dashboard/org/${orgId}/billing?billing=success`,
+      cancel_url: `${appUrl}/dashboard/org/${orgId}/billing?billing=canceled`,
     });
 
     return NextResponse.json({ success: true, url: session.url });

@@ -12,7 +12,17 @@ export default async function OrgSelectionPage() {
   const user = await requireCurrentUser();
 
   // Fetch orgs for this user (both owned and member memberships)
-  let orgs: Array<{ id: string; name: string; slug: string; userId: string; createdAt: Date; updatedAt: Date }> = [];
+  let orgs: Array<{
+    id: string;
+    name: string;
+    slug: string;
+    userId: string;
+    plan: string;
+    subscriptionStatus: string | null;
+    subscriptionEndsAt: Date | null;
+    createdAt: Date;
+    updatedAt: Date;
+  }> = [];
   try {
     orgs = await UserRepository.getUserOrganizations(user.id);
     if (orgs.length === 0) {
@@ -22,6 +32,12 @@ export default async function OrgSelectionPage() {
   } catch {
     // DB not yet migrated or unavailable
   }
+  const billingByOwner = new Map<string, boolean>();
+  const ownerIds = [...new Set(orgs.map((org) => org.userId))];
+  await Promise.all(ownerIds.map(async (ownerId) => {
+    const context = await OrganizationRepository.getBillingAccountContext(ownerId);
+    billingByOwner.set(ownerId, context.isPro);
+  }));
 
   let allProjects: Array<{ id: string; orgId: string }> = [];
   try {
@@ -90,7 +106,7 @@ export default async function OrgSelectionPage() {
                     <div>
                       <p className="text-sm font-medium text-foreground">{org.name}</p>
                       <p className="text-xs text-muted-foreground">
-                        Free Plan · {projectCount} {projectCount === 1 ? "project" : "projects"}
+                        {billingByOwner.get(org.userId) ? "Pro Plan" : "Free Plan"} · {projectCount} {projectCount === 1 ? "project" : "projects"}
                       </p>
                     </div>
                   </Link>

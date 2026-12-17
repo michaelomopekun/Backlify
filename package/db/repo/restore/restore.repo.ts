@@ -1,7 +1,7 @@
 import { RestoreJobStatusType, RESTORE_JOB_STATUS } from "shared/constants/restoreJobStatus";
 
 import { db } from "../../client";
-import { and, eq, desc, gte, sql } from "drizzle-orm";
+import { and, eq, desc, gte, ilike, or, sql, inArray } from "drizzle-orm";
 
 import { restoreJobs } from "../../schema/restore-job";
 import { backupFiles } from "../../schema/backup-file";
@@ -186,9 +186,104 @@ export class RestoreRepository {
         }
     }
 
-    static async countMonthlyDrillsForOrg(orgId: string, sinceDate: Date): Promise<number> {
+    static async listRestoreJobsByProjectIdPage(
+        projectId: string,
+        options: { limit: number; offset: number; search?: string }
+    ) {
         try {
-            logger.info({ orgId, sinceDate }, "Counting monthly drills for organization");
+            logger.info({ projectId, ...options }, "Listing a page of restore and drill jobs");
+
+            const filters = [eq(backupJobs.projectId, projectId)];
+            const search = options.search?.trim();
+            if (search) {
+                const escapedSearch = search.replace(/[\\%_]/g, "\\$&");
+                const pattern = `%${escapedSearch}%`;
+                filters.push(
+                    or(
+                        ilike(restoreJobs.targetDatabaseUrl, pattern),
+                        sql`left(${restoreJobs.backupFileId}, 10) ilike ${pattern}`,
+                        ilike(backupFiles.fileName, pattern)
+                    )!
+                );
+            }
+
+            return await db
+                .select({
+                    id: restoreJobs.id,
+                    backupFileId: restoreJobs.backupFileId,
+                    targetDatabaseUrl: restoreJobs.targetDatabaseUrl,
+                    status: restoreJobs.status,
+                    startedAt: restoreJobs.startedAt,
+                    completedAt: restoreJobs.completedAt,
+                    errorMessage: restoreJobs.errorMessage,
+                    createdAt: restoreJobs.createdAt,
+                    fileName: backupFiles.fileName,
+                    fileSize: backupFiles.fileSize,
+                    checksum: backupFiles.checksum,
+                    backupJobId: backupFiles.backupJobId,
+                })
+                .from(restoreJobs)
+                .innerJoin(backupFiles, eq(restoreJobs.backupFileId, backupFiles.id))
+                .innerJoin(backupJobs, eq(backupFiles.backupJobId, backupJobs.id))
+                .where(and(...filters))
+                .orderBy(desc(restoreJobs.createdAt), desc(restoreJobs.id))
+                .limit(options.limit)
+                .offset(options.offset);
+        } catch (error) {
+            logger.error({ projectId, ...options, error }, "Failed to list a page of restore jobs");
+            throw error;
+        }
+    }
+
+    static async getRestoreDrillStatsByProjectId(projectId: string) {
+        try {
+            logger.info({ projectId }, "Getting restore and drill summary for project");
+
+            const [summary] = await db
+                .select({
+                    total: sql<number>`count(*)::int`.mapWith(Number),
+                    passed: sql<number>`count(*) filter (where ${restoreJobs.status} = ${RESTORE_JOB_STATUS.COMPLETED})::int`.mapWith(Number),
+                    averageDurationSec: sql<number>`coalesce(avg(case
+                        when ${restoreJobs.startedAt} is not null and ${restoreJobs.completedAt} is not null
+                        then greatest(1, round(extract(epoch from (${restoreJobs.completedAt} - ${restoreJobs.startedAt}))))
+                        else 2
+                    end), 0)`.mapWith(Number),
+                })
+                .from(restoreJobs)
+                .innerJoin(backupFiles, eq(restoreJobs.backupFileId, backupFiles.id))
+                .innerJoin(backupJobs, eq(backupFiles.backupJobId, backupJobs.id))
+                .where(eq(backupJobs.projectId, projectId));
+
+            const [lastVerified] = await db
+                .select({
+                    completedAt: restoreJobs.completedAt,
+                    createdAt: restoreJobs.createdAt,
+                })
+                .from(restoreJobs)
+                .innerJoin(backupFiles, eq(restoreJobs.backupFileId, backupFiles.id))
+                .innerJoin(backupJobs, eq(backupFiles.backupJobId, backupJobs.id))
+                .where(and(
+                    eq(backupJobs.projectId, projectId),
+                    eq(restoreJobs.status, RESTORE_JOB_STATUS.COMPLETED)
+                ))
+                .orderBy(desc(restoreJobs.createdAt))
+                .limit(1);
+
+            return { ...summary, lastVerified };
+        } catch (error) {
+            logger.error({ projectId, error }, "Failed to get restore and drill summary");
+            throw error;
+        }
+    }
+
+    static async countMonthlyDrillsForOrg(orgId: string, sinceDate: Date): Promise<number> {
+        return this.countMonthlyDrillsForOrganizations([orgId], sinceDate);
+    }
+
+    static async countMonthlyDrillsForOrganizations(orgIds: string[], sinceDate: Date): Promise<number> {
+        if (orgIds.length === 0) return 0;
+        try {
+            logger.info({ orgIds, sinceDate }, "Counting monthly drills for billing account");
             const result = await db
                 .select({ count: sql<number>`count(*)::int` })
                 .from(restoreJobs)
@@ -197,7 +292,7 @@ export class RestoreRepository {
                 .innerJoin(projects, eq(backupJobs.projectId, projects.id))
                 .where(
                     and(
-                        eq(projects.orgId, orgId),
+                        inArray(projects.orgId, orgIds),
                         eq(restoreJobs.targetDatabaseUrl, "headless:drill"),
                         gte(restoreJobs.createdAt, sinceDate)
                     )
@@ -205,8 +300,8 @@ export class RestoreRepository {
 
             return Number(result[0]?.count || 0);
         } catch (error) {
-            logger.error({ orgId, error }, "Failed to count monthly drills for org");
-            return 0;
+            logger.error({ orgIds, error }, "Failed to count monthly drills for billing account");
+            throw error;
         }
     }
 

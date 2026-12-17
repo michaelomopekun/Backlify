@@ -7,15 +7,16 @@ export const dynamic = "force-dynamic";
 
 export const metadata = {
   title: "Billing & Subscription | Backlify",
-  description: "Manage subscription plans, invoices, and billing recipients for your organization.",
+  description: "Manage your account subscription, invoices, and billing recipient.",
 };
 
 interface Props {
   params: Promise<{ orgId: string }>;
+  searchParams: Promise<{ upgrade?: string }>;
 }
 
-export default async function OrgBillingPage({ params }: Props) {
-  const { orgId } = await params;
+export default async function OrgBillingPage({ params, searchParams }: Props) {
+  const [{ orgId }, query] = await Promise.all([params, searchParams]);
   const user = await requireCurrentUser();
 
   const org = await OrganizationRepository.getOrganizationById(orgId);
@@ -27,19 +28,26 @@ export default async function OrgBillingPage({ params }: Props) {
   const orgProjects = (await ProjectRepository.getAllProjects()).filter(
     (p) => p.orgId === orgId
   );
+  const billingContext = await OrganizationRepository.getBillingContextForOrganization(orgId);
+  const accountProjects = billingContext
+    ? await ProjectRepository.getProjectsByOrgIds(billingContext.organizationIds)
+    : orgProjects;
 
   const organizationData = {
     id: org.id,
     name: org.name,
     slug: org.slug,
-    plan: org.plan || "free",
-    billingProvider: org.billingProvider,
-    subscriptionId: org.subscriptionId,
-    customerId: org.customerId,
-    subscriptionStatus: org.subscriptionStatus,
-    subscriptionEndsAt: org.subscriptionEndsAt,
-    billingEmail: (org as any).billingEmail || null,
-    projectsCount: orgProjects.length,
+    plan: billingContext?.isPro ? "pro" : "free",
+    billingProvider: billingContext?.subscription.billingProvider || null,
+    subscriptionId: billingContext?.subscription.subscriptionId || null,
+    customerId: billingContext?.subscription.customerId || null,
+    subscriptionStatus: billingContext?.subscription.subscriptionStatus || null,
+    subscriptionEndsAt: billingContext?.subscription.subscriptionEndsAt || null,
+    billingEmail: billingContext?.subscription.billingEmail || org.billingEmail || null,
+    projectsCount: accountProjects.length,
+    accountOrganizationsCount: billingContext?.organizationIds.length ?? 1,
+    legacySubscriptionCount: billingContext?.legacySubscriptionCount ?? 0,
+    canManageBilling: org.userId === user.id,
   };
 
   const userData = {
@@ -50,7 +58,11 @@ export default async function OrgBillingPage({ params }: Props) {
 
   return (
     <main className="flex-1 px-8 lg:px-12 py-8 max-w-[1400px] w-full">
-      <BillingPageClient organization={organizationData} user={userData} />
+      <BillingPageClient
+        organization={organizationData}
+        user={userData}
+        initialUpgradeOpen={query.upgrade === "true" && org.userId === user.id}
+      />
     </main>
   );
 }

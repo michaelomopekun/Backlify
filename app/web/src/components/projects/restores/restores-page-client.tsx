@@ -19,6 +19,7 @@ import {
 } from "@tabler/icons-react";
 import Link from "next/link";
 import { useLocalizedPricing } from "@/hooks/use-localized-pricing";
+import { type RestoreDrill, type RestoreDrillStats } from "@/lib/restore-drills";
 import { Button } from "@/components/ui/button";
 import { StatCard } from "@/components/shared/stat-card";
 import {
@@ -48,19 +49,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-/* ─────────────────────────────────────────────────────────────────
-   Types & Mock Data
-───────────────────────────────────────────────────────────────────*/
-
-type DrillType = "automated_drill" | "live_restore" | "staging_clone";
-type DrillStatus = "passed" | "running" | "failed" | "complete";
-
-interface IntegrityCheck {
-  name: string;
-  passed: boolean;
-  details?: string;
-}
-
 export interface RecoveryPoint {
   id: string;
   day: string;
@@ -69,22 +57,6 @@ export interface RecoveryPoint {
   size: string;
   snapshotId: string;
 }
-
-interface RestoreDrill {
-  id: string;
-  type: DrillType;
-  status: DrillStatus;
-  targetDb: string;
-  sourceSnapshot: string;
-  sourceTimestamp: string;
-  executedAt: string;
-  durationSec: number;
-  sizeMb: number;
-  integrityChecks: IntegrityCheck[];
-  initiatedBy: string;
-  logs: string[];
-}
-
 
 /* ─────────────────────────────────────────────────────────────────
    Clean, De-noised PITR Scrubber
@@ -1110,6 +1082,8 @@ export function RestoresPageClient({
   projectId,
   recoveryPoints = [],
   initialDrills = [],
+  initialHasMoreDrills = false,
+  initialDrillStats = { total: 0, passed: 0, averageDurationSec: 0, lastVerifiedAt: null },
   isPro = false,
   monthlyDrillsUsed = 0,
 }: {
@@ -1117,11 +1091,18 @@ export function RestoresPageClient({
   projectId: string;
   recoveryPoints?: RecoveryPoint[];
   initialDrills?: RestoreDrill[];
+  initialHasMoreDrills?: boolean;
+  initialDrillStats?: RestoreDrillStats;
   isPro?: boolean;
   monthlyDrillsUsed?: number;
 }) {
   const { priceFormatted } = useLocalizedPricing();
   const [drills, setDrills] = useState<RestoreDrill[]>(initialDrills);
+  const [hasMoreDrills, setHasMoreDrills] = useState(initialHasMoreDrills);
+  const [drillOffset, setDrillOffset] = useState(initialDrills.length);
+  const [drillStats, setDrillStats] = useState(initialDrillStats);
+  const [isLoadingDrills, setIsLoadingDrills] = useState(false);
+  const [drillLoadError, setDrillLoadError] = useState<string | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerMode, setDrawerMode] = useState<"drill" | "restore">("drill");
   const [selectedPoint, setSelectedPoint] = useState<RecoveryPoint | null>(null);
@@ -1134,10 +1115,58 @@ export function RestoresPageClient({
   const [drawerIsLive, setDrawerIsLive] = useState<boolean>(false);
   const drawerLogsEndRef = useRef<HTMLDivElement>(null);
   const drawerSseRef = useRef<EventSource | null>(null);
+  const activeDrillRequestRef = useRef<AbortController | null>(null);
+  const hasSearchedDrillsRef = useRef(false);
 
   useEffect(() => {
     setDrills(initialDrills);
-  }, [initialDrills]);
+    setHasMoreDrills(initialHasMoreDrills);
+    setDrillOffset(initialDrills.length);
+    setDrillStats(initialDrillStats);
+  }, [initialDrills, initialHasMoreDrills, initialDrillStats]);
+
+  useEffect(() => () => activeDrillRequestRef.current?.abort(), []);
+
+  useEffect(() => {
+    const query = search.trim();
+    if (!query && !hasSearchedDrillsRef.current) return;
+    hasSearchedDrillsRef.current = true;
+
+    const controller = new AbortController();
+    const timeout = setTimeout(async () => {
+      activeDrillRequestRef.current?.abort();
+      activeDrillRequestRef.current = controller;
+      setIsLoadingDrills(true);
+      setDrillLoadError(null);
+
+      try {
+        const params = new URLSearchParams({ projectId, offset: "0", search: query });
+        const response = await fetch(`/api/restores?${params}`, { signal: controller.signal });
+        const data = await response.json();
+        if (!response.ok || !data.success || !Array.isArray(data.drills)) {
+          throw new Error(data.error || "Could not search restore history.");
+        }
+
+        setDrills(data.drills);
+        setDrillOffset(data.drills.length);
+        setHasMoreDrills(Boolean(data.hasMore));
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        console.error("Failed to search restore history:", error);
+        setDrillLoadError("Could not search restore history. Try again.");
+      } finally {
+        if (!controller.signal.aborted) setIsLoadingDrills(false);
+      }
+    }, 250);
+
+    return () => {
+      clearTimeout(timeout);
+      controller.abort();
+      if (activeDrillRequestRef.current === controller) {
+        activeDrillRequestRef.current = null;
+      }
+    };
+  }, [projectId, search]);
 
   useEffect(() => {
     if (drawerLogsEndRef.current) {
@@ -1278,16 +1307,46 @@ export function RestoresPageClient({
     setDrawerOpen(true);
   }
 
+  async function handleLoadMoreDrills() {
+    const controller = new AbortController();
+    activeDrillRequestRef.current?.abort();
+    activeDrillRequestRef.current = controller;
+    setIsLoadingDrills(true);
+    setDrillLoadError(null);
+
+    try {
+      const params = new URLSearchParams({
+        projectId,
+        offset: String(drillOffset),
+        search: search.trim(),
+      });
+      const response = await fetch(`/api/restores?${params}`, { signal: controller.signal });
+      const data = await response.json();
+      if (!response.ok || !data.success || !Array.isArray(data.drills)) {
+        throw new Error(data.error || "Could not load restore history.");
+      }
+
+      setDrills((current) => [...current, ...data.drills]);
+      setDrillOffset((current) => current + data.drills.length);
+      setHasMoreDrills(Boolean(data.hasMore));
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      console.error("Failed to load more restore history:", error);
+      setDrillLoadError("Could not load more restore history. Try again.");
+    } finally {
+      if (!controller.signal.aborted) setIsLoadingDrills(false);
+      if (activeDrillRequestRef.current === controller) {
+        activeDrillRequestRef.current = null;
+      }
+    }
+  }
+
   const filteredDrills = drills.filter((d) =>
     d.targetDb.toLowerCase().includes(search.toLowerCase()) ||
     d.sourceSnapshot.toLowerCase().includes(search.toLowerCase())
   );
 
-  const passedDrills = drills.filter((d) => d.status === "passed" || d.status === "complete");
-  const lastVerifiedDrill = passedDrills.length > 0 ? passedDrills[0] : null;
-  const avgDuration = drills.length > 0
-    ? Math.round(drills.reduce((sum, d) => sum + d.durationSec, 0) / drills.length)
-    : 0;
+  const { total: totalDrills, passed: passedDrills, averageDurationSec: avgDuration, lastVerifiedAt } = drillStats;
 
   return (
     <div className="space-y-16 sm:space-y-20 pb-28 sm:pb-24">
@@ -1351,22 +1410,22 @@ export function RestoresPageClient({
         <StatCard
           icon={IconBolt}
           label="Estimated RTO"
-          value={drills.length > 0 ? `${avgDuration}s` : "—"}
-          sub={drills.length > 0 ? "Average drill duration" : "Run a drill to benchmark RTO"}
+          value={totalDrills > 0 ? `${Math.round(avgDuration)}s` : "—"}
+          sub={totalDrills > 0 ? "Average drill duration" : "Run a drill to benchmark RTO"}
           accent="text-indigo-400"
         />
         <StatCard
           icon={IconShieldCheck}
           label="Last Verified Drill"
-          value={lastVerifiedDrill ? lastVerifiedDrill.executedAt : "—"}
-          sub={lastVerifiedDrill ? "Verification passed" : "No drills executed yet"}
+          value={lastVerifiedAt ?? "—"}
+          sub={lastVerifiedAt ? "Verification passed" : "No drills executed yet"}
           accent="text-emerald-400"
         />
         <StatCard
           icon={IconRefresh}
           label="DR Readiness Score"
-          value={drills.length > 0 ? `${Math.round((passedDrills.length / drills.length) * 100)}%` : "—"}
-          sub={drills.length > 0 ? `${passedDrills.length} of ${drills.length} drills passed` : "No verification drills"}
+          value={totalDrills > 0 ? `${Math.round((passedDrills / totalDrills) * 100)}%` : "—"}
+          sub={totalDrills > 0 ? `${passedDrills} of ${totalDrills} drills passed` : "No verification drills"}
           accent="text-emerald-400"
         />
       </div>
@@ -1402,14 +1461,22 @@ export function RestoresPageClient({
         {filteredDrills.length === 0 ? (
           <div className="rounded-xl border border-border/60 bg-card/60 p-12 text-center space-y-4">
             <IconShieldCheck className="size-8 text-muted-foreground/60 mx-auto" />
-            <p className="text-sm text-muted-foreground">No restore drills or recovery events recorded</p>
-            <Button
-              onClick={handleOpenDrill}
-              className="inline-flex items-center gap-1.5 h-8.5 px-4 rounded-md bg-[#161616] border border-[#2a2a2a] hover:bg-[#202020] text-white text-xs font-medium transition-colors shadow-xs"
-            >
-              <IconShieldCheck className="size-4 mr-1" />
-              Run Disaster Recovery Drill
-            </Button>
+            <p className="text-sm text-muted-foreground">
+              {isLoadingDrills
+                ? "Searching restore history..."
+                : search
+                ? "No recovery events match your search."
+                : "No restore drills or recovery events recorded"}
+            </p>
+            {!search && (
+              <Button
+                onClick={handleOpenDrill}
+                className="inline-flex items-center gap-1.5 h-8.5 px-4 rounded-md bg-[#161616] border border-[#2a2a2a] hover:bg-[#202020] text-white text-xs font-medium transition-colors shadow-xs"
+              >
+                <IconShieldCheck className="size-4 mr-1" />
+                Run Disaster Recovery Drill
+              </Button>
+            )}
           </div>
         ) : (
           <div className="space-y-4 sm:space-y-5">
@@ -1421,6 +1488,24 @@ export function RestoresPageClient({
                 onRerun={handleRerun}
               />
             ))}
+          </div>
+        )}
+        {drillLoadError && (
+          <p role="alert" className="text-sm text-destructive">
+            {drillLoadError}
+          </p>
+        )}
+        {hasMoreDrills && (
+          <div className="flex justify-center">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleLoadMoreDrills}
+              disabled={isLoadingDrills}
+              className="min-h-11"
+            >
+              {isLoadingDrills ? "Loading restores..." : "Load more"}
+            </Button>
           </div>
         )}
       </div>
@@ -1437,6 +1522,17 @@ export function RestoresPageClient({
         isPro={isPro}
         drillQuotaReached={drillQuotaReached}
         onDrillCompleted={(drill) => {
+          setDrillStats((current) => {
+            const total = current.total + 1;
+            return {
+              total,
+              passed: current.passed + 1,
+              averageDurationSec: Math.round(
+                (current.averageDurationSec * current.total + drill.durationSec) / total
+              ),
+              lastVerifiedAt: "Just now",
+            };
+          });
           setDrills((prev) => [
             {
               id: drill.id,

@@ -66,16 +66,19 @@ export interface OrgSettingsProps {
     plan?: string;
     billingProvider?: string | null;
     subscriptionEndsAt?: string | Date | null;
+    billingOwner?: boolean;
     createdAt: string | Date;
     projectsCount: number;
     totalStorageBytes: number;
   };
   initialMembers?: OrgMember[];
+  initialUpgradeOpen?: boolean;
 }
 
 export function OrgSettingsClient({
   organization,
   initialMembers = [],
+  initialUpgradeOpen = false,
 }: OrgSettingsProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -89,7 +92,7 @@ export function OrgSettingsClient({
   const [copiedField, setCopiedField] = useState<string | null>(null);
 
   // Billing state
-  const [isUpgradeOpen, setIsUpgradeOpen] = useState(false);
+  const [isUpgradeOpen, setIsUpgradeOpen] = useState(initialUpgradeOpen);
   const [isPortalLoading, setIsPortalLoading] = useState(false);
 
 
@@ -103,7 +106,7 @@ export function OrgSettingsClient({
   useEffect(() => {
     const billingParam = searchParams.get("billing");
     if (billingParam === "success") {
-      toast.success("🎉 Upgrade successful! Your organization is now on the Pro Plan.");
+      toast.success("Pro is active across the organizations you own.");
       router.replace(window.location.pathname);
     } else if (billingParam === "canceled") {
       toast.info("Checkout was canceled.");
@@ -113,9 +116,6 @@ export function OrgSettingsClient({
       router.replace(window.location.pathname);
     }
 
-    if (searchParams.get("upgrade") === "true") {
-      setIsUpgradeOpen(true);
-    }
   }, [searchParams, router]);
 
   // Handle Stripe Customer Portal
@@ -445,11 +445,11 @@ export function OrgSettingsClient({
                     </span>
                   </div>
                   <div className="text-[11px] text-[#888888] mt-0.5">
-                    50 GB storage, hourly backups, automated DR drill audits, and custom webhooks are active.
+                    50 GB storage and Pro features are shared across the organizations you own.
                   </div>
                 </div>
               </div>
-              {organization.billingProvider === "stripe" && (
+              {organization.billingOwner && organization.billingProvider === "stripe" && (
                 <Button
                   type="button"
                   variant="outline"
@@ -460,8 +460,12 @@ export function OrgSettingsClient({
                 >
                   {isPortalLoading ? (
                     <IconLoader2 className="size-3.5 animate-spin mr-1" />
-                  ) : (
+                  ) : organization.billingOwner ? (
                     <IconCreditCard className="size-3.5 mr-1" />
+                  ) : (
+                    <div className="p-4 rounded-md bg-[#141414] border border-[#242424] text-xs text-[#888888]">
+                      The organization owner manages the account plan. Free limits are shared across the owner&apos;s organizations.
+                    </div>
                   )}
                   Manage Subscription
                 </Button>

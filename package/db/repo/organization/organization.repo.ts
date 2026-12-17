@@ -1,8 +1,10 @@
 import { db } from "../../client";
 import { eq, and } from "drizzle-orm";
 import { organizations, organizationMembers } from "../../schema/organization";
+import { users } from "../../schema/user";
 import { projects } from "../../schema/project";
 import { logger } from "shared/config/logger";
+import { isOrganizationPro, type SubscriptionOwner } from "shared/config/billing";
 
 
 export interface CreateOrganizationParams {
@@ -22,6 +24,19 @@ export interface UpdateOrganizationParams {
   name?: string;
   slug?: string;
   billingEmail?: string | null;
+}
+
+export interface BillingAccountContext {
+  ownerId: string;
+  organizationIds: string[];
+  isPro: boolean;
+  subscription: SubscriptionOwner & {
+    billingProvider?: string | null;
+    subscriptionId?: string | null;
+    customerId?: string | null;
+    billingEmail?: string | null;
+  };
+  legacySubscriptionCount: number;
 }
 
 
@@ -87,7 +102,62 @@ export class OrganizationRepository {
       throw error;
 
     }
+  }
 
+  static async getBillingAccountContext(userId: string): Promise<BillingAccountContext> {
+    try {
+      const [user, ownedOrganizations] = await Promise.all([
+        db.select().from(users).where(eq(users.id, userId)).limit(1),
+        this.getOrganizationsByUser(userId),
+      ]);
+      const account = user[0];
+      const accountSubscription: BillingAccountContext["subscription"] = {
+        plan: account?.plan,
+        subscriptionStatus: account?.subscriptionStatus,
+        subscriptionEndsAt: account?.subscriptionEndsAt,
+        billingProvider: account?.billingProvider,
+        subscriptionId: account?.subscriptionId,
+        customerId: account?.customerId,
+        billingEmail: account?.billingEmail,
+      };
+      const legacySubscriptions = ownedOrganizations.filter(
+        (organization) => isOrganizationPro(organization) && organization.subscriptionId
+      );
+      const legacySubscription = ownedOrganizations.find(isOrganizationPro);
+      const subscription = isOrganizationPro(accountSubscription)
+        ? accountSubscription
+        : legacySubscription
+          ? {
+              plan: legacySubscription.plan,
+              subscriptionStatus: legacySubscription.subscriptionStatus,
+              subscriptionEndsAt: legacySubscription.subscriptionEndsAt,
+              billingProvider: legacySubscription.billingProvider,
+              subscriptionId: legacySubscription.subscriptionId,
+              customerId: legacySubscription.customerId,
+              billingEmail: legacySubscription.billingEmail,
+            }
+          : accountSubscription;
+
+      return {
+        ownerId: userId,
+        organizationIds: ownedOrganizations.map((organization) => organization.id),
+        isPro: isOrganizationPro(accountSubscription) || Boolean(legacySubscription),
+        subscription,
+        legacySubscriptionCount: legacySubscriptions.length,
+      };
+    } catch (error) {
+      logger.error({ userId, error }, "Failed to fetch billing account context");
+      throw error;
+    }
+  }
+
+  static async getBillingContextForOrganization(orgId: string) {
+    const organization = await this.getOrganizationById(orgId);
+    if (!organization) return null;
+    return {
+      organization,
+      ...(await this.getBillingAccountContext(organization.userId)),
+    };
   }
 
 
@@ -326,6 +396,54 @@ export class OrganizationRepository {
       return result[0];
     } catch (error) {
       logger.error({ orgId, error }, "Failed to update organization subscription");
+      throw error;
+    }
+  }
+
+  static async updateAccountSubscription(
+    userId: string,
+    params: {
+      plan: "free" | "pro";
+      billingProvider?: "stripe" | "paystack" | null;
+      subscriptionId?: string | null;
+      customerId?: string | null;
+      subscriptionStatus?: "active" | "past_due" | "canceled" | null;
+      subscriptionEndsAt?: Date | null;
+    }
+  ) {
+    try {
+      const updateData: Record<string, unknown> = {
+        plan: params.plan,
+        updatedAt: new Date(),
+      };
+      if (params.billingProvider !== undefined) updateData.billingProvider = params.billingProvider;
+      if (params.subscriptionId !== undefined) updateData.subscriptionId = params.subscriptionId;
+      if (params.customerId !== undefined) updateData.customerId = params.customerId;
+      if (params.subscriptionStatus !== undefined) updateData.subscriptionStatus = params.subscriptionStatus;
+      if (params.subscriptionEndsAt !== undefined) updateData.subscriptionEndsAt = params.subscriptionEndsAt;
+
+      const result = await db
+        .update(users)
+        .set(updateData)
+        .where(eq(users.id, userId))
+        .returning();
+      return result[0];
+    } catch (error) {
+      logger.error({ userId, error }, "Failed to update billing account subscription");
+      throw error;
+    }
+  }
+
+  static async updateBillingAccountEmail(userId: string, billingEmail: string) {
+    try {
+      const result = await db
+        .update(users)
+        .set({ billingEmail, updatedAt: new Date() })
+        .where(eq(users.id, userId))
+        .returning();
+      return result[0];
+    } catch (error) {
+      logger.error({ userId, error }, "Failed to update billing account email");
       throw error;
     }
   }

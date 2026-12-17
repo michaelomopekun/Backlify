@@ -59,7 +59,7 @@ export function Topbar({
 
         {/* User avatar ring */}
         <div className="flex size-[46px] shrink-0 items-center justify-center rounded-full border border-[#64748B] p-0.5">
-          <div className="flex size-full items-center justify-center rounded-full bg-[#FFB31F] text-xs font-bold text-[#080B14] shadow-inner">
+          <div className="flex size-full items-center justify-center rounded-full bg-[#FFB31F] text-xs font-bold text-[#000000] shadow-inner">
             {userInitials}
           </div>
         </div>

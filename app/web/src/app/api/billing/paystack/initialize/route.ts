@@ -33,10 +33,16 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, error: "Organization not found." }, { status: 404 });
     }
 
-    const members = await OrganizationRepository.getOrganizationMembers(orgId);
-    const isMember = members.some((m) => m.userId === user.id || m.email === user.email);
-    if (!isMember && org.userId !== user.id) {
-      return NextResponse.json({ success: false, error: "Forbidden: Not an organization member." }, { status: 403 });
+    if (org.userId !== user.id) {
+      return NextResponse.json({ success: false, error: "Only the organization owner can manage account billing." }, { status: 403 });
+    }
+
+    const billingContext = await OrganizationRepository.getBillingAccountContext(user.id);
+    if (billingContext.isPro) {
+      return NextResponse.json(
+        { success: false, error: "Your account already has an active Pro subscription covering all organizations you own." },
+        { status: 409 }
+      );
     }
 
     const appUrl = process.env.APP_URL || "https://backlify.space";
@@ -59,6 +65,7 @@ export async function POST(req: NextRequest) {
           orgId,
           userId: user.id,
           plan: "pro",
+          billingScope: "account",
           billingPeriod: isAnnual ? "annual" : "monthly",
           provider: "paystack",
           custom_fields: [

@@ -12,10 +12,11 @@ export const metadata = {
 
 interface Props {
   params: Promise<{ orgId: string }>;
+  searchParams: Promise<{ upgrade?: string }>;
 }
 
-export default async function OrgSettingsPage({ params }: Props) {
-  const { orgId } = await params;
+export default async function OrgSettingsPage({ params, searchParams }: Props) {
+  const [{ orgId }, query] = await Promise.all([params, searchParams]);
   const user = await requireCurrentUser();
 
   let org: {
@@ -35,22 +36,24 @@ export default async function OrgSettingsPage({ params }: Props) {
     redirect("/dashboard/org");
   }
 
-  const orgName = org.name;
+  const billingContext = await OrganizationRepository.getBillingContextForOrganization(orgId);
 
   // Compute organization resource stats
   let projectsCount = 0;
   let totalStorageBytes = 0;
   try {
     const allProjects = await ProjectRepository.getAllProjects();
-    const orgProjects = allProjects.filter((p) => p.orgId === orgId);
-    projectsCount = orgProjects.length;
+    const accountProjects = billingContext
+      ? allProjects.filter((p) => billingContext.organizationIds.includes(p.orgId))
+      : allProjects.filter((p) => p.orgId === orgId);
+    projectsCount = accountProjects.length;
 
-    const stats = await BackupRepository.getActiveStorageStatsForOrg(orgId);
+    const stats = await BackupRepository.getActiveStorageStatsForProjects(accountProjects.map((p) => p.id));
     totalStorageBytes = stats.totalBytes;
   } catch {}
 
   // Fetch team members
-  let members: any[] = [];
+  let members: Awaited<ReturnType<typeof OrganizationRepository.getOrganizationMembers>> = [];
   try {
     members = await OrganizationRepository.getOrganizationMembers(orgId);
     // If no members are recorded yet, seed current user as owner
@@ -75,14 +78,16 @@ export default async function OrgSettingsPage({ params }: Props) {
                 name: org.name,
                 slug: org.slug,
                 userId: org.userId,
-                plan: (org as any).plan || "free",
-                billingProvider: (org as any).billingProvider || null,
-                subscriptionEndsAt: (org as any).subscriptionEndsAt || null,
+                plan: billingContext?.isPro ? "pro" : "free",
+                billingProvider: billingContext?.subscription.billingProvider || null,
+                subscriptionEndsAt: billingContext?.subscription.subscriptionEndsAt || null,
+                billingOwner: org.userId === user.id,
                 createdAt: org.createdAt,
                 projectsCount,
                 totalStorageBytes,
               }}
               initialMembers={members}
+              initialUpgradeOpen={query.upgrade === "true" && org.userId === user.id}
             />
     </main>
   );

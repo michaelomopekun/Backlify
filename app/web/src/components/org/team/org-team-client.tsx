@@ -101,6 +101,7 @@ export function OrgTeamClient({
 
   const { priceFormatted, priceWithPeriod } = useLocalizedPricing();
   const isPro = organization.plan === "pro";
+  const canManageBilling = organization.userId === currentUser.id;
 
   // Filter members
   const filteredMembers = members.filter((member) => {
@@ -409,7 +410,7 @@ export function OrgTeamClient({
                     <span>Free Plan is Limited to 1 Seat (Solo Owner)</span>
                   </div>
                   <p className="text-[#aaaaaa] text-[11.5px] leading-relaxed">
-                    Upgrade to Backlify Pro for <strong>{priceWithPeriod}</strong> to invite unlimited engineers, assign Admin/Member roles, and collaborate seamlessly.
+                    Upgrade the account once for <strong>{priceWithPeriod}</strong> to invite teammates across its organizations.
                   </p>
                 </div>
 
@@ -422,17 +423,21 @@ export function OrgTeamClient({
                   >
                     Close
                   </Button>
-                  <Button
-                    type="button"
-                    onClick={() => {
-                      setIsInviteOpen(false);
-                      setIsUpgradeOpen(true);
-                    }}
-                    className="h-8.5 px-4 text-xs font-semibold bg-amber-500 text-black hover:bg-amber-400 gap-1.5 transition-colors"
-                  >
-                    <IconSparkles className="size-3.5" />
-                    Upgrade to Pro ({priceFormatted})
-                  </Button>
+                  {canManageBilling ? (
+                    <Button
+                      type="button"
+                      onClick={() => {
+                        setIsInviteOpen(false);
+                        setIsUpgradeOpen(true);
+                      }}
+                      className="h-8.5 px-4 text-xs font-semibold bg-amber-500 text-black hover:bg-amber-400 gap-1.5 transition-colors"
+                    >
+                      <IconSparkles className="size-3.5" />
+                      Upgrade account ({priceFormatted})
+                    </Button>
+                  ) : (
+                    <p className="text-xs text-[#888888]">Ask the organization owner to upgrade their account.</p>
+                  )}
                 </DialogFooter>
               </div>
             ) : (

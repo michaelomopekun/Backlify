@@ -35,21 +35,21 @@ export function SchedulesSkeleton() {
         <StatCard
           icon={IconCalendarTime}
           label="Active Schedules"
-          value={<Skeleton className="h-7 w-12 bg-white/[0.08]" />}
+          value={<Skeleton className="h-5 w-12 bg-white/[0.08]" />}
           sub={<Skeleton className="h-3.5 w-16 bg-white/[0.04]" />}
           accent="text-emerald-400"
         />
         <StatCard
           icon={IconClock}
           label="Next Run In"
-          value={<Skeleton className="h-7 w-16 bg-white/[0.08]" />}
+          value={<Skeleton className="h-5 w-16 bg-white/[0.08]" />}
           sub={<Skeleton className="h-3.5 w-32 bg-white/[0.04]" />}
           accent="text-muted-foreground"
         />
         <StatCard
           icon={IconRefresh}
           label="Avg Backup Duration"
-          value={<Skeleton className="h-7 w-16 bg-white/[0.08]" />}
+          value={<Skeleton className="h-5 w-16 bg-white/[0.08]" />}
           sub="Across all schedules"
           accent="text-indigo-400"
         />

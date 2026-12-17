@@ -242,9 +242,6 @@ export function IsometricStorageIllustration({
             animation-fill-mode: both !important;
             animation-play-state: var(--illos-play, running) !important;
           }
-          @media (prefers-reduced-motion: reduce) {
-            .li-uploads * { animation: none !important; }
-          }
         `}</style>
 
         {/* ── Storage Server Chassis Outer Geometry ── */}

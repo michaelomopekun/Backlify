@@ -432,7 +432,7 @@ export class BackupRepository {
             };
         } catch (error) {
             logger.error({ projectIds, error }, "Failed to calculate active storage stats");
-            return { count: 0, totalBytes: 0 };
+            throw error;
         }
     }
 

@@ -14,12 +14,11 @@ export async function createOrganizationAction(formData: FormData) {
 
   const user = await requireCurrentUser();
 
-  // Enforce rule: 1 Free organization per user account
   const userOrgs = await OrganizationRepository.getOrganizationsByUser(user.id);
-  const hasFreeOrg = userOrgs.some((o) => (o as any).plan === "free" || !(o as any).plan);
-  if (hasFreeOrg) {
+  const billingAccount = await OrganizationRepository.getBillingAccountContext(user.id);
+  if (userOrgs.length > 0 && !billingAccount.isPro) {
     return {
-      error: "You have reached the 1 Free organization limit. Additional organizations require a Pro Plan ($3 or ₦2,000/mo).",
+      error: "The Free plan includes one organization. Upgrade your account to create more organizations.",
       requiresUpgrade: true,
     };
   }

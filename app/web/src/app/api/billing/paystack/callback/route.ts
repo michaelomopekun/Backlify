@@ -33,6 +33,11 @@ export async function GET(req: NextRequest) {
     if (verifyData.status && verifyData.data.status === "success") {
       const data = verifyData.data;
       const targetOrgId = data.metadata?.orgId || orgId;
+      const targetOrganization = await OrganizationRepository.getOrganizationById(targetOrgId);
+      if (!targetOrganization) {
+        return NextResponse.redirect(`${appUrl}/dashboard/org?error=organization_not_found`);
+      }
+      const userId = data.metadata?.userId || targetOrganization.userId;
       const customerCode = data.customer?.customer_code;
       const subscriptionCode = data.subscription?.subscription_code || reference;
 
@@ -42,18 +47,22 @@ export async function GET(req: NextRequest) {
       const nextRenewal = new Date();
       nextRenewal.setDate(nextRenewal.getDate() + (isAnnual ? 365 : 30));
 
-      await OrganizationRepository.updateSubscription(targetOrgId, {
+      const subscription = {
         plan: "pro",
         billingProvider: "paystack",
         subscriptionId: subscriptionCode,
         customerId: customerCode || null,
         subscriptionStatus: "active",
         subscriptionEndsAt: nextRenewal,
-      });
+      } as const;
+      await OrganizationRepository.updateAccountSubscription(userId, subscription);
+      if (data.metadata?.billingScope !== "account") {
+        await OrganizationRepository.updateSubscription(targetOrgId, subscription);
+      }
 
-      logger.info({ orgId: targetOrgId, reference }, "Organization upgraded to Pro via Paystack verification");
+      logger.info({ userId, orgId: targetOrgId, reference }, "Billing account upgraded to Pro via Paystack verification");
 
-      return NextResponse.redirect(`${appUrl}/dashboard/org/${targetOrgId}/settings?billing=success`);
+      return NextResponse.redirect(`${appUrl}/dashboard/org/${targetOrgId}/billing?billing=success`);
     } else {
       logger.warn({ verifyData }, "Paystack transaction verification failed or pending");
       return NextResponse.redirect(`${appUrl}/dashboard/org/${orgId}/settings?billing=failed`);

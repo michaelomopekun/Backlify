@@ -37,7 +37,7 @@ export function StatCard({
         <p className="text-xs sm:text-[13px] font-medium text-muted-foreground truncate">
           {label}
         </p>
-        <p className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground leading-tight">
+        <p className="text-base font-semibold tracking-tight text-foreground leading-tight">
           {value}
         </p>
         {sub && (

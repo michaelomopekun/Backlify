@@ -9,6 +9,7 @@ import { BACKUP_JOB_STATUS_VALUES } from "shared/constants/backupJobStatus";
 import { requireAuth, authorizeProject, getUserAuthorizedProjectIds } from "@/lib/auth-guard";
 import { checkRateLimit, rateLimitResponse, attachRateLimitHeaders } from "@/lib/rate-limit";
 import { computeNextTrigger } from "@/lib/cron";
+import { getOrganizationStorageLimitBytes } from "shared/config/billing";
 
 export const dynamic = "force-dynamic";
 
@@ -47,31 +48,18 @@ export async function POST(req: NextRequest) {
 
     const project = projectAuth.project;
 
-    // Enforce Tier Storage Quota (50 MB on Free, 50 GB on Pro)
-    let isPro = false;
-    let storageLimitBytes = 50 * 1024 * 1024; // 50 MB Free tier
-    try {
-      if (project.orgId) {
-        const org = await OrganizationRepository.getOrganizationById(project.orgId);
-        if (org && (org as any).plan === "pro") {
-          isPro = true;
-          storageLimitBytes = 50 * 1024 * 1024 * 1024; // 50 GB Pro tier
-        }
-      }
-    } catch {}
-
-    let currentStorageBytes = 0;
-    try {
-      if (project.orgId) {
-        const stats = await BackupRepository.getActiveStorageStatsForOrg(project.orgId);
-        currentStorageBytes = stats.totalBytes;
-      } else {
-        const stats = await BackupRepository.getActiveStorageStatsForProjects([projectId]);
-        currentStorageBytes = stats.totalBytes;
-      }
-    } catch (err) {
-      console.warn("Storage quota check failed, continuing backup:", err);
-    }
+    const billingContext = project.orgId
+      ? await OrganizationRepository.getBillingContextForOrganization(project.orgId)
+      : null;
+    const isPro = billingContext?.isPro ?? false;
+    const storageLimitBytes = getOrganizationStorageLimitBytes(billingContext?.subscription);
+    const accountProjects = billingContext
+      ? await ProjectRepository.getProjectsByOrgIds(billingContext.organizationIds)
+      : [];
+    const storageProjectIds = accountProjects.length > 0
+      ? accountProjects.map((accountProject) => accountProject.id)
+      : [projectId];
+    const currentStorageBytes = (await BackupRepository.getActiveStorageStatsForProjects(storageProjectIds)).totalBytes;
 
     if (currentStorageBytes >= storageLimitBytes) {
       return NextResponse.json(
