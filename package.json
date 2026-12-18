@@ -23,5 +23,8 @@
     "drizzle-push": "npm run drizzle-push --workspace=db",
     "drizzle-studio": "npm run drizzle-studio --workspace=db",
     "benchmark": "npx tsx -r dotenv/config benchmark/run.ts"
+  },
+  "dependencies": {
+    "backlify-cli": "^1.0.1"
   }
 }

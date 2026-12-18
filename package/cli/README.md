@@ -1,6 +1,6 @@
 <div align="center">
 
-# DBDock / Backlify CLI
+# Backlify CLI
 
 **The developer-first database toolkit for automated backups, point-in-time restores, guarded migrations, and disaster recovery drills — with zero-knowledge encryption, compression, and multi-cloud storage built in.**
 
@@ -28,7 +28,7 @@ npx backlify schedule --every daily              # Automated recurring cron sche
 npx backlify mcp                                 # Connect to Claude Desktop or Cursor IDE
 ```
 
-> **Two ways to use Backlify / DBDock.** The CLI is the open-source, local-first engine you run in your terminal and CI/CD pipelines. There's also the **[Backlify Cloud Dashboard](https://backlify.com)** — a managed platform offering automated telemetry, scheduled jobs, team collaboration, multi-cloud storage vaults, and instant incident alerts. Only non-secret metadata ever syncs to the cloud.
+> **Two ways to use Backlify.** The CLI is the open-source, local-first engine you run in your terminal and CI/CD pipelines. There's also the **[Backlify Cloud Dashboard](https://backlify.com)** — a managed platform offering automated telemetry, scheduled jobs, team collaboration, multi-cloud storage vaults, and instant incident alerts. Only non-secret metadata ever syncs to the cloud.
 
 ---
 
@@ -57,8 +57,6 @@ npx backlify mcp                                 # Connect to Claude Desktop or 
 
 ```bash
 npx backlify --help
-# Or alias:
-npx dbdock --help
 ```
 
 **Global installation via npm:**
