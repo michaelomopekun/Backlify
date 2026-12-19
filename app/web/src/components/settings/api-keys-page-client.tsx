@@ -283,7 +283,7 @@ function MatrixArt({ className = "" }: { className?: string }) {
         backgroundImage: "url('/api-key-dialog-dither.svg')",
         backgroundPosition: "center",
         backgroundRepeat: "no-repeat",
-        backgroundSize: "100% 100%",
+        backgroundSize: "min(100%, 480px) auto",
       }}
     />
   );
