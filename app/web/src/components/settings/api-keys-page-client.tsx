@@ -463,17 +463,17 @@ export function ApiKeysPageClient({ isPro, initialApiKeys }: Props) {
             One account subscription covers all organizations you own. Usage limits are shared across them.
           </p>
         </div>
-        <Card className="h-[261px] w-full max-w-[724px] gap-[5px] rounded-[25px] border-0 bg-card p-2.5 ring-0">
-          <MatrixArt variant="card" className="h-[149px] rounded-[17px]" />
-          <CardHeader className="flex h-[87px] items-center justify-between gap-2.5 px-5 pt-[30px] pb-[15px]">
-            <CardTitle className="font-sans text-[32px] leading-[39px] font-medium">
+        <Card className="w-full max-w-[420px] gap-[3px] rounded-[17px] border-0 bg-card p-[7px] ring-0">
+          <MatrixArt variant="card" className="aspect-[704/149] w-full rounded-[12px]" />
+          <CardHeader className="flex h-[58px] items-center justify-between gap-2 px-[13px] pt-5 pb-[10px]">
+            <CardTitle className="font-sans text-[21px] leading-[26px] font-medium">
               API Key
             </CardTitle>
             <Button
               type="button"
               variant="outline"
               onClick={openCreateDialog}
-              className="h-[42px] min-w-[165px] cursor-pointer rounded-[15px] border-border bg-muted/40 px-2.5 text-xl font-normal"
+              className="h-7 min-w-[109px] cursor-pointer rounded-[10px] border-border bg-muted/40 px-[7px] text-[13px] font-normal"
             >
               <IconPlus data-icon="inline-start" aria-hidden="true" />
               New keys
