@@ -175,7 +175,7 @@ function PermissionRadio({
   return (
     <label
       htmlFor={id}
-      className={`flex min-h-11 cursor-pointer items-center justify-center ${disabled ? "cursor-not-allowed opacity-45" : ""}`}
+      className={`flex min-h-9 cursor-pointer items-center justify-center sm:min-h-[37px] ${disabled ? "cursor-not-allowed opacity-45" : ""}`}
     >
       <input
         id={id}
@@ -188,7 +188,7 @@ function PermissionRadio({
         className="peer sr-only"
         aria-label={`${resource} ${option}`}
       />
-      <span className="size-5 rounded-full border border-border-strong transition-colors peer-checked:border-primary peer-checked:bg-primary peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring" />
+      <span className="size-4 rounded-full border border-border-strong transition-colors peer-checked:border-primary peer-checked:bg-primary peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring" />
     </label>
   );
 }
@@ -205,12 +205,12 @@ function PermissionEditor({
   return (
     <fieldset className="min-w-0">
       <legend className="mb-2 flex w-full items-center justify-between gap-3">
-        <span className="text-sm font-medium text-foreground">Permissions</span>
-        <span className="text-xs text-muted-foreground">Read is the safe default</span>
+        <span className="text-[13px] leading-4 font-medium text-foreground">Permissions</span>
+        <span className="text-xs leading-4 text-muted-foreground">Read is the safe default</span>
       </legend>
-      <div className="overflow-x-auto rounded-lg border border-border">
-        <div className="min-w-[30rem]">
-          <div className="grid grid-cols-[minmax(8rem,1fr)_repeat(3,4.5rem)] items-center border-b border-border bg-muted/40 px-3 text-xs text-muted-foreground sm:grid-cols-[minmax(10rem,1fr)_repeat(3,5rem)]">
+      <div className="overflow-x-auto rounded-[10px] border border-border">
+        <div className="min-w-[26.875rem]">
+          <div className="grid grid-cols-[minmax(0,1fr)_repeat(3,3.5rem)] items-center bg-muted/40 px-3.5 text-xs leading-4 text-muted-foreground">
             <span className="py-2">Resource</span>
             {permissionOptions.map((option) => (
               <span className="text-center capitalize" key={option}>
@@ -223,12 +223,12 @@ function PermissionEditor({
             return (
               <div
                 key={key}
-                className="grid grid-cols-[minmax(8rem,1fr)_repeat(3,4.5rem)] items-center border-b border-border px-3 last:border-b-0 sm:grid-cols-[minmax(10rem,1fr)_repeat(3,5rem)]"
+                className="grid grid-cols-[minmax(0,1fr)_repeat(3,3.5rem)] items-center border-t border-border px-3.5"
               >
-                <span className="flex items-center gap-2 py-1 text-sm text-foreground">
+                <span className="flex items-center gap-1.5 py-1 text-[13px] leading-4 text-foreground">
                   {label}
                   {locked && (
-                    <Badge variant="secondary" className="gap-1 px-1.5 text-[10px]">
+                    <Badge variant="secondary" className="h-[18px] gap-1 rounded-[5px] px-1.5 text-[10px]">
                       <IconLock aria-hidden="true" />
                       Pro
                     </Badge>
@@ -271,14 +271,14 @@ function ExpiryEditor({
 
   return (
     <fieldset>
-      <legend className="mb-2 text-sm font-medium text-foreground">Expires</legend>
-      <div className="grid grid-cols-2 gap-1 rounded-lg border border-border bg-muted/30 p-1 sm:grid-cols-4">
+      <legend className="mb-2 text-[13px] leading-4 font-medium text-foreground">Expires</legend>
+      <div className="grid grid-cols-4 gap-0.5 rounded-[10px] border border-border bg-muted/30 p-[3px]">
         {options.map((option) => {
           const disabled = Boolean(option.locked);
           return (
             <label
               key={option.value}
-              className={`flex min-h-11 items-center justify-center gap-1.5 rounded-md px-2 text-sm transition-colors ${
+              className={`flex min-h-9 items-center justify-center gap-1 rounded-[7px] px-2 text-[13px] leading-4 transition-colors sm:min-h-[28px] ${
                 disabled
                   ? "cursor-not-allowed text-muted-foreground/60"
                   : value === option.value
@@ -339,16 +339,23 @@ function PermissionBadges({ permissions }: { permissions: ApiKeyPermissions }) {
 
 function PixelDialogHeader() {
   return (
-    <div className="relative h-52 overflow-hidden border-b border-border sm:h-60">
-      <PixelRain className="absolute inset-0" />
-    </div>
+    <div
+      aria-hidden="true"
+      className="h-[149px] shrink-0 rounded-t-[15px] bg-card"
+      style={{
+        backgroundImage: "url('/api-key-dialog-dither.svg')",
+        backgroundPosition: "center",
+        backgroundRepeat: "no-repeat",
+        backgroundSize: "100% 100%",
+      }}
+    />
   );
 }
 
 function PreviewField({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-h-14 items-center gap-3 rounded-lg border border-border bg-background px-4">
-      <IconKey aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
+    <div className="flex min-h-10 items-center gap-2 rounded-[10px] border border-border bg-muted/40 px-3">
+      <IconKey aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
       {children}
     </div>
   );
@@ -617,27 +624,39 @@ export function ApiKeysPageClient({ isPro, initialApiKeys }: Props) {
       <Dialog open={dialogOpen} onOpenChange={closeDialog}>
         <DialogContent
           showCloseButton={false}
-          className="max-h-[92vh] max-w-2xl gap-0 overflow-y-auto border-border bg-card p-0 sm:max-w-[43rem]"
+          overlayClassName="supports-backdrop-filter:backdrop-blur-[7.5px]"
+          className="flex max-h-[calc(100dvh-1rem)] w-full max-w-[calc(100%-2rem)] flex-col gap-0 overflow-y-auto rounded-2xl border border-border bg-card p-0 ring-0 sm:max-w-[30rem]"
         >
           <PixelDialogHeader />
 
+          <header className="flex w-full items-start justify-between gap-3 px-6 pt-[22px] pb-1">
+            <div className="flex min-w-0 flex-col gap-1">
+              <DialogTitle className="text-base leading-6 font-semibold tracking-[-0.01em]">
+                {createdKey ? "Your API key is ready" : "Create API key"}
+              </DialogTitle>
+              <DialogDescription className="text-[13px] leading-4 tracking-[-0.01em]">
+                {createdKey
+                  ? "Copy it now and store it somewhere safe. The full key will not be shown again."
+                  : "Use it from your backend. Never ship it to the browser."}
+              </DialogDescription>
+            </div>
+            <DialogClose asChild>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label="Close dialog"
+                className="size-8 shrink-0 cursor-pointer text-muted-foreground"
+              >
+                <IconX aria-hidden="true" />
+              </Button>
+            </DialogClose>
+          </header>
+
           {createdKey ? (
-            <div className="flex flex-col gap-6 p-5 sm:p-8">
-              <header className="flex items-start justify-between gap-4">
-                <div className="flex flex-col gap-2">
-                  <DialogTitle className="text-lg font-semibold">Your API key is ready</DialogTitle>
-                  <DialogDescription>
-                    Copy it now and store it somewhere safe. The full key will not be shown again.
-                  </DialogDescription>
-                </div>
-                <DialogClose asChild>
-                  <Button type="button" variant="ghost" size="icon" aria-label="Close dialog" className="size-10 shrink-0 cursor-pointer text-muted-foreground">
-                    <IconX aria-hidden="true" />
-                  </Button>
-                </DialogClose>
-              </header>
+            <div className="flex w-full flex-col gap-5 px-6 pt-5 pb-6">
               <PreviewField>
-                <code className="min-w-0 flex-1 truncate font-mono text-sm text-foreground" aria-label="New API key">
+                <code className="min-w-0 flex-1 truncate font-mono text-[13px] text-foreground" aria-label="New API key">
                   {showCreatedKey ? createdKey.token : maskToken(createdKey)}
                 </code>
                 <Button
@@ -673,76 +692,63 @@ export function ApiKeysPageClient({ isPro, initialApiKeys }: Props) {
               {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
               <div className="flex flex-col-reverse gap-2 border-t border-border pt-5 sm:flex-row sm:items-center sm:justify-between">
                 <span className="text-xs text-muted-foreground">You will only see the full key once.</span>
-                <Button type="button" onClick={() => closeDialog(false)} className="min-h-11 cursor-pointer">
+                <Button type="button" onClick={() => closeDialog(false)} className="h-9 cursor-pointer rounded-[10px] px-3.5 text-[13px]">
                   <IconCheck data-icon="inline-start" aria-hidden="true" />
                   Done
                 </Button>
               </div>
             </div>
           ) : (
-            <form onSubmit={createApiKey} className="flex flex-col gap-6 p-5 sm:p-8">
-              <header className="flex items-start justify-between gap-4">
+            <form onSubmit={createApiKey} className="w-full">
+              <div className="flex flex-col gap-5 px-6 pt-5 pb-6">
                 <div className="flex flex-col gap-2">
-                  <DialogTitle className="text-lg font-semibold">Create API key</DialogTitle>
-                  <DialogDescription>
-                    Use it from your backend. Never ship it to the browser.
-                  </DialogDescription>
+                  <Label htmlFor="api-key-name" className="text-[13px] leading-4 font-medium">Name</Label>
+                  <Input
+                    id="api-key-name"
+                    name="name"
+                    value={name}
+                    onChange={(event) => setName(event.target.value)}
+                    placeholder="Production backend"
+                    maxLength={100}
+                    required
+                    autoFocus
+                    className="h-10 rounded-[10px] bg-muted/40 px-3 text-[13px]"
+                  />
                 </div>
-                <DialogClose asChild>
-                  <Button type="button" variant="ghost" size="icon" aria-label="Close dialog" className="size-10 shrink-0 cursor-pointer text-muted-foreground">
-                    <IconX aria-hidden="true" />
-                  </Button>
-                </DialogClose>
-              </header>
-
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="api-key-name" className="text-sm font-medium">Name</Label>
-                <Input
-                  id="api-key-name"
-                  name="name"
-                  value={name}
-                  onChange={(event) => setName(event.target.value)}
-                  placeholder="Production backend"
-                  maxLength={100}
-                  required
-                  autoFocus
-                  className="h-11 rounded-lg bg-background px-4 text-sm"
+                <PermissionEditor
+                  permissions={permissions}
+                  isPro={isPro}
+                  onChange={updatePermission}
                 />
+                <ExpiryEditor value={expiresIn} isPro={isPro} onChange={setExpiresIn} />
+
+                <fieldset className="flex flex-col gap-2">
+                  <legend className="text-[13px] leading-4 font-medium text-foreground">Preview</legend>
+                  <PreviewField>
+                    <code className="min-w-0 flex-1 truncate font-mono text-[13px] text-foreground">
+                      bk_live_••••••••••••••••••••
+                    </code>
+                    <span className="text-xs text-muted-foreground">Generated on create</span>
+                  </PreviewField>
+                </fieldset>
+
+                {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
               </div>
-
-              <PermissionEditor
-                permissions={permissions}
-                isPro={isPro}
-                onChange={updatePermission}
-              />
-              <ExpiryEditor value={expiresIn} isPro={isPro} onChange={setExpiresIn} />
-
-              <fieldset className="flex flex-col gap-2">
-                <legend className="text-sm font-medium text-foreground">Preview</legend>
-                <PreviewField>
-                  <code className="min-w-0 flex-1 truncate font-mono text-sm text-foreground">
-                    bk_live_••••••••••••••••••••
-                  </code>
-                  <span className="text-xs text-muted-foreground">Generated on create</span>
-                </PreviewField>
-              </fieldset>
-
-              {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-              <div className="flex flex-col-reverse gap-3 border-t border-border pt-5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex min-h-[65px] flex-col-reverse items-start justify-center gap-3 border-t border-border px-6 py-3.5 sm:flex-row sm:items-center sm:justify-between">
                 <span className="text-xs text-muted-foreground">You will only see the full key once.</span>
                 <div className="flex justify-end gap-2">
                   <DialogClose asChild>
-                    <Button type="button" variant="ghost" className="min-h-11 cursor-pointer">
+                    <Button type="button" variant="ghost" className="h-9 cursor-pointer rounded-[10px] px-3.5 text-[13px]">
                       Cancel
                     </Button>
                   </DialogClose>
                   <Button
                     type="submit"
                     disabled={saving || !name.trim()}
-                    className="min-h-11 cursor-pointer bg-foreground px-5 text-background hover:bg-foreground/90"
+                    className="h-9 cursor-pointer rounded-[10px] bg-foreground px-3.5 text-[13px] text-background hover:bg-foreground/90"
                   >
                     {saving ? "Creating..." : "Create key"}
-                    {!saving && <kbd className="ml-1 rounded border border-primary-foreground/20 px-1.5 py-0.5 text-[10px]">Enter</kbd>}
+                    {!saving && <kbd className="ml-1 rounded border border-primary-foreground/20 bg-primary-foreground/10 px-1.5 py-0.5 text-[10px]">Enter</kbd>}
                   </Button>
                 </div>
               </div>
