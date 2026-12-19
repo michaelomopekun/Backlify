@@ -16,6 +16,7 @@ export const apiKeys = pgTable("api_keys", {
     .references(() => users.id, { onDelete: "cascade" }),
   name: varchar("name", { length: 100 }).notNull(),
   tokenHash: text("token_hash").notNull().unique(),
+  tokenEncrypted: text("token_encrypted"),
   tokenPrefix: varchar("token_prefix", { length: 16 }).notNull(),
   tokenSuffix: varchar("token_suffix", { length: 4 }).notNull(),
   permissions: jsonb("permissions").$type<ApiKeyPermissions>().notNull(),

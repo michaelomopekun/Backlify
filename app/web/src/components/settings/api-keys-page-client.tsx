@@ -34,6 +34,7 @@ import { Label } from "@/components/ui/label";
 interface ApiKeyView {
   id: string;
   name: string;
+  canReveal: boolean;
   tokenPrefix: string;
   tokenSuffix: string;
   permissions: ApiKeyPermissions;
@@ -259,7 +260,7 @@ function PermissionBadges({ permissions }: { permissions: ApiKeyPermissions }) {
           <Badge
             key={key}
             variant="outline"
-            className={`rounded-md px-3 py-1 text-sm font-medium ${tone[key]}`}
+            className={`rounded-md px-2 py-0.5 text-xs font-medium ${tone[key]}`}
           >
             {label}
           </Badge>
@@ -319,6 +320,15 @@ export function ApiKeysPageClient({ isPro, initialApiKeys }: Props) {
   const [createdKey, setCreatedKey] = useState<CreatedApiKey | null>(null);
   const [showCreatedKey, setShowCreatedKey] = useState(false);
   const [copiedCreatedKey, setCopiedCreatedKey] = useState(false);
+  const [availableTokens, setAvailableTokens] = useState<Record<string, string>>({});
+  const [copyVerificationKey, setCopyVerificationKey] = useState<ApiKeyView | null>(null);
+  const [copyVerificationToken, setCopyVerificationToken] = useState<string | null>(null);
+  const [copyDialogOpen, setCopyDialogOpen] = useState(false);
+  const [copyCode, setCopyCode] = useState("");
+  const [copyCodeStatus, setCopyCodeStatus] = useState("");
+  const [copyError, setCopyError] = useState("");
+  const [sendingCopyCode, setSendingCopyCode] = useState(false);
+  const [verifyingCopyCode, setVerifyingCopyCode] = useState(false);
   const [showMaskedKeys, setShowMaskedKeys] = useState<Record<string, boolean>>({});
   const [saving, setSaving] = useState(false);
   const [revokingId, setRevokingId] = useState<string | null>(null);
@@ -382,6 +392,7 @@ export function ApiKeysPageClient({ isPro, initialApiKeys }: Props) {
       const metadata: ApiKeyView = {
         id: created.id,
         name: created.name,
+        canReveal: created.canReveal,
         tokenPrefix: created.tokenPrefix,
         tokenSuffix: created.tokenSuffix,
         permissions: created.permissions,
@@ -391,8 +402,9 @@ export function ApiKeysPageClient({ isPro, initialApiKeys }: Props) {
         revokedAt: created.revokedAt,
       };
       setApiKeys((current) => [metadata, ...current]);
+      setAvailableTokens((current) => ({ ...current, [metadata.id]: created.token }));
       setCreatedKey(created);
-      setNotice("API key created. Copy it now; you will not be able to view it again.");
+      setNotice("API key created. Copy it now or verify your email to copy it later.");
     } catch (createError) {
       setError(createError instanceof Error ? createError.message : "Could not create API key");
     } finally {
@@ -409,6 +421,115 @@ export function ApiKeysPageClient({ isPro, initialApiKeys }: Props) {
     } catch {
       setError("Clipboard access is unavailable. Select and copy the key manually.");
       setShowCreatedKey(true);
+    }
+  }
+
+  async function sendCopyVerificationCode(apiKey: ApiKeyView) {
+    setSendingCopyCode(true);
+    setCopyError("");
+    setCopyCodeStatus("");
+    try {
+      const response = await fetch(
+        `/api/user/api-keys/${encodeURIComponent(apiKey.id)}/reveal-code`,
+        { method: "POST" },
+      );
+      const payload = await response.json();
+      if (!response.ok) {
+        throw new Error(errorFromPayload(payload, "Could not send a verification code"));
+      }
+      setCopyCodeStatus("A verification code was sent to your account email.");
+    } catch (requestError) {
+      setCopyError(requestError instanceof Error ? requestError.message : "Could not send a verification code");
+    } finally {
+      setSendingCopyCode(false);
+    }
+  }
+
+  async function copyApiKey(apiKey: ApiKeyView) {
+    const token = availableTokens[apiKey.id];
+    if (token) {
+      setError("");
+      try {
+        await navigator.clipboard.writeText(token);
+        setNotice(`${apiKey.name} copied to clipboard.`);
+      } catch {
+        setError("Clipboard access is unavailable. Allow clipboard access and try again.");
+      }
+      return;
+    }
+
+    if (!apiKey.canReveal) {
+      setError("This key cannot be copied. Create a replacement key to enable secure copying.");
+      return;
+    }
+
+    setError("");
+    setNotice("");
+    setCopyVerificationKey(apiKey);
+    setCopyVerificationToken(null);
+    setCopyCode("");
+    setCopyCodeStatus("");
+    setCopyError("");
+    setCopyDialogOpen(true);
+    await sendCopyVerificationCode(apiKey);
+  }
+
+  function closeCopyDialog(open: boolean) {
+    setCopyDialogOpen(open);
+    if (!open) {
+      setCopyVerificationKey(null);
+      setCopyVerificationToken(null);
+      setCopyCode("");
+      setCopyCodeStatus("");
+      setCopyError("");
+    }
+  }
+
+  async function verifyCopyCode(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!copyVerificationKey) return;
+
+    setVerifyingCopyCode(true);
+    setCopyError("");
+    try {
+      const response = await fetch(
+        `/api/user/api-keys/${encodeURIComponent(copyVerificationKey.id)}/reveal`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ code: copyCode }),
+        },
+      );
+      const payload = await response.json();
+      if (!response.ok) {
+        throw new Error(errorFromPayload(payload, "Could not verify the code"));
+      }
+      if (typeof payload.token !== "string") {
+        throw new Error("The verified API key was not returned.");
+      }
+
+      setAvailableTokens((current) => ({
+        ...current,
+        [copyVerificationKey.id]: payload.token,
+      }));
+      setCopyVerificationToken(payload.token);
+      setCopyCodeStatus("Verification complete. This key is available to copy until you leave this page.");
+      setCopyCode("");
+    } catch (verificationError) {
+      setCopyError(verificationError instanceof Error ? verificationError.message : "Could not verify the code");
+    } finally {
+      setVerifyingCopyCode(false);
+    }
+  }
+
+  async function copyVerifiedApiKey() {
+    if (!copyVerificationKey || !copyVerificationToken) return;
+    try {
+      await navigator.clipboard.writeText(copyVerificationToken);
+      setNotice(`${copyVerificationKey.name} copied to clipboard.`);
+      closeCopyDialog(false);
+    } catch {
+      setCopyError("Clipboard access is unavailable. Select and copy the key shown above.");
     }
   }
 
@@ -431,6 +552,11 @@ export function ApiKeysPageClient({ isPro, initialApiKeys }: Props) {
           item.id === apiKey.id ? { ...item, revokedAt: new Date().toISOString() } : item,
         ),
       );
+      setAvailableTokens((current) => {
+        const next = { ...current };
+        delete next[apiKey.id];
+        return next;
+      });
       setNotice(`"${apiKey.name}" was revoked.`);
     } catch (revokeError) {
       setError(revokeError instanceof Error ? revokeError.message : "Could not revoke API key");
@@ -477,6 +603,106 @@ export function ApiKeysPageClient({ isPro, initialApiKeys }: Props) {
               New keys
             </Button>
           </CardHeader>
+          {apiKeys.length > 0 && (
+            <CardContent className="flex flex-col gap-1.5 p-0">
+              <section aria-label="Your API keys" className="flex flex-col gap-1.5">
+                {apiKeys.map((apiKey) => {
+                  const isExpired =
+                    currentTime > 0 &&
+                    apiKey.expiresAt !== null &&
+                    Date.parse(apiKey.expiresAt) <= currentTime;
+                  const status = apiKey.revokedAt
+                    ? "Revoked"
+                    : isExpired
+                      ? "Expired"
+                      : null;
+                  const isMasked = showMaskedKeys[apiKey.id] ?? true;
+
+                  return (
+                    <Card
+                      key={apiKey.id}
+                      className="gap-0 rounded-[10px] border-0 bg-background p-3 ring-0"
+                    >
+                      <CardHeader className="gap-0 p-0">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <CardTitle className="truncate font-sans text-base font-normal leading-5">
+                              {apiKey.name}
+                            </CardTitle>
+                            {status && (
+                              <Badge variant="destructive" className="mt-1 rounded-md px-2 py-0.5 text-[10px]">
+                                {status}
+                              </Badge>
+                            )}
+                          </div>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            aria-label={`Revoke ${apiKey.name}`}
+                            title={`Revoke ${apiKey.name}`}
+                            disabled={Boolean(status) || revokingId === apiKey.id}
+                            onClick={() => revokeApiKey(apiKey)}
+                            className="size-9 shrink-0 cursor-pointer text-muted-foreground hover:text-destructive"
+                          >
+                            {revokingId === apiKey.id ? (
+                              <span className="sr-only">Revoking key</span>
+                            ) : (
+                              <IconTrash aria-hidden="true" data-icon="inline-start" />
+                            )}
+                          </Button>
+                        </div>
+                        <div className="mt-1 flex min-w-0 items-center gap-1">
+                          <code className="min-w-0 truncate rounded-[8px] border border-border bg-background px-2.5 py-1 font-mono text-xs text-foreground">
+                            {isMasked ? "••••••••••••••••••••" : maskToken(apiKey)}
+                          </code>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            aria-label={isMasked ? `Show ${apiKey.name} token prefix` : `Hide ${apiKey.name} token`}
+                            title="Only the prefix and final four characters are available after creation"
+                            onClick={() =>
+                              setShowMaskedKeys((current) => ({ ...current, [apiKey.id]: !isMasked }))
+                            }
+                            className="size-8 shrink-0 cursor-pointer text-muted-foreground"
+                          >
+                            {isMasked ? <IconEye aria-hidden="true" /> : <IconEyeOff aria-hidden="true" />}
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            aria-label={`Copy ${apiKey.name} API key`}
+                            title={
+                              apiKey.canReveal
+                                ? availableTokens[apiKey.id]
+                                  ? "Copy API key"
+                                  : "Verify your email to copy this key"
+                                : "Create a replacement key to enable secure copying"
+                            }
+                            disabled={!apiKey.canReveal || Boolean(status)}
+                            onClick={() => copyApiKey(apiKey)}
+                            className="size-8 shrink-0 cursor-pointer text-muted-foreground disabled:cursor-not-allowed"
+                          >
+                            <IconCopy aria-hidden="true" />
+                          </Button>
+                        </div>
+                      </CardHeader>
+                      <CardContent className="mt-1 p-0">
+                        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                          <PermissionBadges permissions={apiKey.permissions} />
+                          <p className="text-[11px] text-muted-foreground">
+                            Created: {formatDate(apiKey.createdAt)}
+                          </p>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+              </section>
+            </CardContent>
+          )}
         </Card>
       </div>
 
@@ -484,87 +710,6 @@ export function ApiKeysPageClient({ isPro, initialApiKeys }: Props) {
         {notice && <p role="status" className="text-sm text-muted-foreground">{notice}</p>}
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       </div>
-
-      {apiKeys.length > 0 && (
-        <section aria-label="Your API keys" className="flex max-w-3xl flex-col gap-3">
-            {apiKeys.map((apiKey) => {
-              const isExpired =
-                currentTime > 0 &&
-                apiKey.expiresAt !== null &&
-                Date.parse(apiKey.expiresAt) <= currentTime;
-              const status = apiKey.revokedAt
-                ? "Revoked"
-                : isExpired
-                  ? "Expired"
-                  : null;
-              const isMasked = showMaskedKeys[apiKey.id] ?? true;
-
-              return (
-                <Card
-                  key={apiKey.id}
-                  className="gap-0 rounded-xl border-border/60 bg-card/60 p-4 sm:p-5"
-                >
-                  <CardHeader className="gap-0 p-0">
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="min-w-0">
-                        <CardTitle className="truncate font-sans text-base font-medium leading-tight sm:text-lg">
-                          {apiKey.name}
-                        </CardTitle>
-                        {status && (
-                          <Badge variant="destructive" className="mt-2 rounded-md px-2.5 py-0.5 text-xs">
-                            {status}
-                          </Badge>
-                        )}
-                      </div>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        aria-label={`Revoke ${apiKey.name}`}
-                        title={`Revoke ${apiKey.name}`}
-                        disabled={Boolean(status) || revokingId === apiKey.id}
-                        onClick={() => revokeApiKey(apiKey)}
-                        className="size-11 shrink-0 cursor-pointer text-muted-foreground hover:text-destructive sm:size-12"
-                      >
-                        {revokingId === apiKey.id ? (
-                          <span className="sr-only">Revoking key</span>
-                        ) : (
-                          <IconTrash aria-hidden="true" data-icon="inline-start" />
-                        )}
-                      </Button>
-                    </div>
-                    <div className="mt-4 flex min-w-0 items-center gap-2">
-                      <code className="min-w-0 truncate rounded-lg border border-border bg-background px-3 py-2 font-mono text-xs text-foreground sm:text-sm">
-                        {isMasked ? "••••••••••••••••••••" : maskToken(apiKey)}
-                      </code>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        aria-label={isMasked ? `Show ${apiKey.name} token prefix` : `Hide ${apiKey.name} token`}
-                        title="Only the prefix and final four characters are available after creation"
-                        onClick={() =>
-                          setShowMaskedKeys((current) => ({ ...current, [apiKey.id]: !isMasked }))
-                        }
-                        className="size-10 shrink-0 cursor-pointer text-muted-foreground"
-                      >
-                        {isMasked ? <IconEye aria-hidden="true" /> : <IconEyeOff aria-hidden="true" />}
-                      </Button>
-                    </div>
-                  </CardHeader>
-                  <CardContent className="mt-4 p-0">
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <PermissionBadges permissions={apiKey.permissions} />
-                      <p className="text-xs text-muted-foreground">
-                        Created: {formatDate(apiKey.createdAt)}
-                      </p>
-                    </div>
-                  </CardContent>
-                </Card>
-              );
-            })}
-        </section>
-      )}
 
       <Dialog open={dialogOpen} onOpenChange={closeDialog}>
         <DialogContent
@@ -581,7 +726,7 @@ export function ApiKeysPageClient({ isPro, initialApiKeys }: Props) {
               </DialogTitle>
               <DialogDescription className="text-[13px] leading-4 tracking-[-0.01em]">
                 {createdKey
-                  ? "Copy it now and store it somewhere safe. The full key will not be shown again."
+                  ? "Copy it now, or verify your email later to copy it again."
                   : "Use it from your backend. Never ship it to the browser."}
               </DialogDescription>
             </div>
@@ -636,7 +781,7 @@ export function ApiKeysPageClient({ isPro, initialApiKeys }: Props) {
               )}
               {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
               <div className="flex flex-col-reverse gap-2 border-t border-border pt-5 sm:flex-row sm:items-center sm:justify-between">
-                <span className="text-xs text-muted-foreground">You will only see the full key once.</span>
+                <span className="text-xs text-muted-foreground">You can verify your email to copy it later.</span>
                 <Button type="button" onClick={() => closeDialog(false)} className="h-9 cursor-pointer rounded-[10px] px-3.5 text-[13px]">
                   <IconCheck data-icon="inline-start" aria-hidden="true" />
                   Done
@@ -680,7 +825,7 @@ export function ApiKeysPageClient({ isPro, initialApiKeys }: Props) {
                 {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
               </div>
               <div className="flex min-h-[65px] flex-col-reverse items-start justify-center gap-3 border-t border-border px-6 py-3.5 sm:flex-row sm:items-center sm:justify-between">
-                <span className="text-xs text-muted-foreground">You will only see the full key once.</span>
+                <span className="text-xs text-muted-foreground">You can verify your email to copy it later.</span>
                 <div className="flex justify-end gap-2">
                   <DialogClose asChild>
                     <Button type="button" variant="ghost" className="h-9 cursor-pointer rounded-[10px] px-3.5 text-[13px]">
@@ -696,6 +841,111 @@ export function ApiKeysPageClient({ isPro, initialApiKeys }: Props) {
                     {!saving && <kbd className="ml-1 rounded border border-primary-foreground/20 bg-primary-foreground/10 px-1.5 py-0.5 text-[10px]">Enter</kbd>}
                   </Button>
                 </div>
+              </div>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={copyDialogOpen} onOpenChange={closeCopyDialog}>
+        <DialogContent
+          showCloseButton={false}
+          className="flex max-h-[calc(100dvh-1rem)] w-full max-w-[calc(100%-2rem)] flex-col gap-0 overflow-y-auto rounded-2xl border border-border bg-card p-0 ring-0 sm:max-w-[30rem]"
+        >
+          <header className="flex w-full items-start justify-between gap-3 px-6 pt-6 pb-1">
+            <div className="flex min-w-0 flex-col gap-1">
+              <DialogTitle className="text-base leading-6 font-semibold tracking-[-0.01em]">
+                {copyVerificationToken ? "API key verified" : "Verify to copy API key"}
+              </DialogTitle>
+              <DialogDescription className="text-[13px] leading-4 tracking-[-0.01em]">
+                {copyVerificationToken
+                  ? "Copy the key now. It will remain available to copy until you leave this page."
+                  : "Enter the 6-digit code sent to your account email."}
+              </DialogDescription>
+            </div>
+            <DialogClose asChild>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label="Close verification dialog"
+                className="size-8 shrink-0 cursor-pointer text-muted-foreground"
+              >
+                <IconX aria-hidden="true" />
+              </Button>
+            </DialogClose>
+          </header>
+
+          {copyVerificationToken ? (
+            <div className="flex w-full flex-col gap-4 px-6 pt-5 pb-6">
+              <PreviewField>
+                <code className="min-w-0 flex-1 truncate font-mono text-[13px] text-foreground">
+                  {copyVerificationToken}
+                </code>
+              </PreviewField>
+              {copyError && <p role="alert" className="text-sm text-destructive">{copyError}</p>}
+              <div className="flex justify-end gap-2 border-t border-border pt-4">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => closeCopyDialog(false)}
+                  className="h-9 cursor-pointer rounded-[10px] px-3.5 text-[13px]"
+                >
+                  Close
+                </Button>
+                <Button
+                  type="button"
+                  onClick={copyVerifiedApiKey}
+                  className="h-9 cursor-pointer rounded-[10px] px-3.5 text-[13px]"
+                >
+                  <IconCopy data-icon="inline-start" aria-hidden="true" />
+                  Copy API key
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <form onSubmit={verifyCopyCode} className="flex w-full flex-col gap-4 px-6 pt-5 pb-6">
+              <p role="status" className="min-h-5 text-xs text-muted-foreground">
+                {sendingCopyCode ? "Sending verification code..." : copyCodeStatus}
+              </p>
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="api-key-copy-code" className="text-[13px] leading-4 font-medium">
+                  Verification code
+                </Label>
+                <Input
+                  id="api-key-copy-code"
+                  name="code"
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  pattern="[0-9]{6}"
+                  maxLength={6}
+                  value={copyCode}
+                  onChange={(event) => setCopyCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
+                  placeholder="000000"
+                  required
+                  autoFocus
+                  className="h-10 rounded-[10px] bg-muted/40 px-3 text-center text-base tracking-[0.3em]"
+                />
+              </div>
+              {copyError && <p role="alert" className="text-sm text-destructive">{copyError}</p>}
+              <div className="flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  disabled={sendingCopyCode || verifyingCopyCode}
+                  onClick={() => copyVerificationKey && sendCopyVerificationCode(copyVerificationKey)}
+                  className="h-9 cursor-pointer rounded-[10px] px-3.5 text-[13px]"
+                >
+                  Resend code
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={sendingCopyCode || verifyingCopyCode || copyCode.length !== 6}
+                  className="h-9 cursor-pointer rounded-[10px] px-3.5 text-[13px]"
+                >
+                  {verifyingCopyCode ? "Verifying..." : "Verify code"}
+                </Button>
               </div>
             </form>
           )}

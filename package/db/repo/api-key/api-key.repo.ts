@@ -1,4 +1,4 @@
-import { and, desc, eq, isNull, or, gt } from "drizzle-orm";
+import { and, desc, eq, isNull, or, gt, sql } from "drizzle-orm";
 import { db } from "../../client";
 import { apiKeys, type ApiKeyPermissions } from "../../schema/api-key";
 
@@ -7,6 +7,7 @@ export interface CreateApiKeyParams {
   userId: string;
   name: string;
   tokenHash: string;
+  tokenEncrypted: string;
   tokenPrefix: string;
   tokenSuffix: string;
   permissions: ApiKeyPermissions;
@@ -19,6 +20,7 @@ export class ApiKeyRepository {
       .select({
         id: apiKeys.id,
         name: apiKeys.name,
+        canReveal: sql<boolean>`${apiKeys.tokenEncrypted} IS NOT NULL`,
         tokenPrefix: apiKeys.tokenPrefix,
         tokenSuffix: apiKeys.tokenSuffix,
         permissions: apiKeys.permissions,
@@ -64,6 +66,25 @@ export class ApiKeyRepository {
     return apiKey || null;
   }
 
+  static async findActiveForReveal(id: string, userId: string, now = new Date()) {
+    const [apiKey] = await db
+      .select({
+        tokenEncrypted: apiKeys.tokenEncrypted,
+      })
+      .from(apiKeys)
+      .where(
+        and(
+          eq(apiKeys.id, id),
+          eq(apiKeys.userId, userId),
+          isNull(apiKeys.revokedAt),
+          or(isNull(apiKeys.expiresAt), gt(apiKeys.expiresAt, now)),
+        ),
+      )
+      .limit(1);
+
+    return apiKey || null;
+  }
+
   static async updateLastUsed(id: string) {
     await db
       .update(apiKeys)
@@ -74,7 +95,7 @@ export class ApiKeyRepository {
   static async revoke(id: string, userId: string) {
     const [apiKey] = await db
       .update(apiKeys)
-      .set({ revokedAt: new Date() })
+      .set({ revokedAt: new Date(), tokenEncrypted: null })
       .where(
         and(
           eq(apiKeys.id, id),

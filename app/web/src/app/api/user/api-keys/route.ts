@@ -4,7 +4,12 @@ import { z } from "zod";
 import { ApiKeyRepository, OrganizationRepository } from "db";
 import type { ApiKeyPermissions } from "db";
 import { getCurrentUser } from "@/lib/current-user";
-import { API_KEY_PREFIX, createApiKeyToken, hashApiKeyToken } from "@/lib/api-key-token";
+import {
+  API_KEY_PREFIX,
+  createApiKeyToken,
+  encryptApiKeyToken,
+  hashApiKeyToken,
+} from "@/lib/api-key-token";
 
 export const dynamic = "force-dynamic";
 
@@ -64,16 +69,18 @@ export async function POST(request: Request) {
       }
     }
 
+    const id = `key_${randomUUID().replace(/-/g, "")}`;
     const token = createApiKeyToken();
     const expiresAt = input.data.expiresIn === "never"
       ? null
       : new Date(Date.now() + Number.parseInt(input.data.expiresIn, 10) * 24 * 60 * 60 * 1000);
     const permissions: ApiKeyPermissions = input.data.permissions;
     const apiKey = await ApiKeyRepository.create({
-      id: `key_${randomUUID().replace(/-/g, "")}`,
+      id,
       userId: user.id,
       name: input.data.name,
       tokenHash: hashApiKeyToken(token),
+      tokenEncrypted: encryptApiKeyToken(token, id, user.id),
       tokenPrefix: API_KEY_PREFIX,
       tokenSuffix: token.slice(-4),
       permissions,
@@ -81,13 +88,17 @@ export async function POST(request: Request) {
     });
 
     return NextResponse.json(
-      { apiKey: { ...apiKey, token } },
-      { status: 201 },
+      { apiKey: { ...apiKey, canReveal: true, token } },
+      { status: 201, headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {
     console.error("Failed to create API key:", error);
     return NextResponse.json(
-      { error: "Could not create API key" },
+      {
+        error: error instanceof Error && error.message.includes("API_KEY_ENCRYPTION_KEY")
+          ? error.message
+          : "Could not create API key",
+      },
       { status: 500 },
     );
   }
