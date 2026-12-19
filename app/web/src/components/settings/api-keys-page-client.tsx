@@ -492,48 +492,49 @@ export function ApiKeysPageClient({ isPro, initialApiKeys }: Props) {
   }
 
   return (
-    <main className="min-h-screen bg-background px-4 py-6 text-foreground sm:px-8 sm:py-10">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-7 sm:gap-9">
-        <div className="overflow-hidden rounded-2xl bg-card">
-          <PixelRain className="h-52 sm:h-[17rem]" />
+    <section className="w-full max-w-6xl pb-24 font-sans">
+      <header className="mb-10">
+        <h1 className="text-2xl font-semibold uppercase tracking-tight text-foreground sm:text-[28px]">
+          API Keys
+        </h1>
+        <p className="mt-1 text-xs text-muted-foreground sm:text-sm">
+          Manage your account&apos;s API keys
+        </p>
+      </header>
+
+      <div className="grid gap-5 xl:grid-cols-[minmax(17rem,21.25rem)_minmax(0,45.25rem)]">
+        <div className="pt-1">
+          <h2 className="text-sm font-semibold text-foreground">Keys</h2>
+          <p className="mt-2 max-w-sm text-xs leading-5 text-muted-foreground">
+            One account subscription covers all organizations you own. Usage limits are shared across them.
+          </p>
         </div>
+        <Card className="w-full max-w-[45.25rem] gap-[5px] rounded-[25px] border-0 bg-card p-2.5 ring-0">
+          <PixelRain className="h-[149px] rounded-[17px]" />
+          <CardHeader className="flex h-[87px] items-center justify-between gap-2.5 px-5 pt-[30px] pb-[15px]">
+            <CardTitle className="font-sans text-[32px] leading-[39px] font-medium">
+              API Key
+            </CardTitle>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={openCreateDialog}
+              className="h-[42px] min-w-[165px] cursor-pointer rounded-[15px] border-border bg-muted/40 px-2.5 text-xl font-normal"
+            >
+              <IconPlus data-icon="inline-start" aria-hidden="true" />
+              New keys
+            </Button>
+          </CardHeader>
+        </Card>
+      </div>
 
-        <header className="flex flex-wrap items-center justify-between gap-4">
-          <h1 className="font-sans text-4xl font-medium leading-tight sm:text-5xl">
-            API Key
-          </h1>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={openCreateDialog}
-            className="min-h-11 cursor-pointer px-5 text-base"
-          >
-            <IconPlus data-icon="inline-start" aria-hidden="true" />
-            Create key
-          </Button>
-        </header>
+      <div aria-live="polite" className="mt-6 min-h-5">
+        {notice && <p role="status" className="text-sm text-muted-foreground">{notice}</p>}
+        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      </div>
 
-        <div aria-live="polite" className="min-h-5">
-          {notice && <p role="status" className="text-sm text-muted-foreground">{notice}</p>}
-          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-        </div>
-
-        {apiKeys.length === 0 ? (
-          <Card className="border-border bg-card">
-            <CardContent className="flex flex-col items-center gap-3 px-6 py-12 text-center">
-              <IconKey aria-hidden="true" className="size-7 text-primary" />
-              <h2 className="text-base font-medium">No API keys yet</h2>
-              <p className="max-w-sm text-sm text-muted-foreground">
-                Create a key to authenticate Backlify CLI or connect a trusted backend.
-              </p>
-              <Button type="button" onClick={openCreateDialog} className="mt-2 min-h-11 cursor-pointer">
-                <IconPlus data-icon="inline-start" aria-hidden="true" />
-                Create your first key
-              </Button>
-            </CardContent>
-          </Card>
-        ) : (
-          <section aria-label="Your API keys" className="flex flex-col gap-2">
+      {apiKeys.length > 0 && (
+        <section aria-label="Your API keys" className="flex max-w-3xl flex-col gap-3">
             {apiKeys.map((apiKey) => {
               const isExpired =
                 currentTime > 0 &&
@@ -549,16 +550,16 @@ export function ApiKeysPageClient({ isPro, initialApiKeys }: Props) {
               return (
                 <Card
                   key={apiKey.id}
-                  className="gap-0 rounded-2xl border-0 bg-card p-6 ring-0 sm:p-10"
+                  className="gap-0 rounded-xl border-border/60 bg-card/60 p-4 sm:p-5"
                 >
                   <CardHeader className="gap-0 p-0">
                     <div className="flex items-start justify-between gap-4">
                       <div className="min-w-0">
-                        <CardTitle className="truncate font-sans text-2xl font-medium leading-tight sm:text-4xl">
+                        <CardTitle className="truncate font-sans text-base font-medium leading-tight sm:text-lg">
                           {apiKey.name}
                         </CardTitle>
                         {status && (
-                          <Badge variant="destructive" className="mt-2 rounded-md px-3 py-1 text-sm">
+                          <Badge variant="destructive" className="mt-2 rounded-md px-2.5 py-0.5 text-xs">
                             {status}
                           </Badge>
                         )}
@@ -580,8 +581,8 @@ export function ApiKeysPageClient({ isPro, initialApiKeys }: Props) {
                         )}
                       </Button>
                     </div>
-                    <div className="mt-5 flex min-w-0 items-center gap-3">
-                      <code className="min-w-0 truncate rounded-xl border-2 border-border bg-background px-4 py-2.5 font-mono text-base text-foreground sm:text-3xl">
+                    <div className="mt-4 flex min-w-0 items-center gap-2">
+                      <code className="min-w-0 truncate rounded-lg border border-border bg-background px-3 py-2 font-mono text-xs text-foreground sm:text-sm">
                         {isMasked ? "••••••••••••••••••••" : maskToken(apiKey)}
                       </code>
                       <Button
@@ -593,16 +594,16 @@ export function ApiKeysPageClient({ isPro, initialApiKeys }: Props) {
                         onClick={() =>
                           setShowMaskedKeys((current) => ({ ...current, [apiKey.id]: !isMasked }))
                         }
-                        className="size-11 shrink-0 cursor-pointer text-muted-foreground sm:size-12"
+                        className="size-10 shrink-0 cursor-pointer text-muted-foreground"
                       >
                         {isMasked ? <IconEye aria-hidden="true" /> : <IconEyeOff aria-hidden="true" />}
                       </Button>
                     </div>
                   </CardHeader>
-                  <CardContent className="mt-5 p-0">
+                  <CardContent className="mt-4 p-0">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <PermissionBadges permissions={apiKey.permissions} />
-                      <p className="text-sm text-muted-foreground sm:text-base">
+                      <p className="text-xs text-muted-foreground">
                         Created: {formatDate(apiKey.createdAt)}
                       </p>
                     </div>
@@ -610,9 +611,8 @@ export function ApiKeysPageClient({ isPro, initialApiKeys }: Props) {
                 </Card>
               );
             })}
-          </section>
-        )}
-      </div>
+        </section>
+      )}
 
       <Dialog open={dialogOpen} onOpenChange={closeDialog}>
         <DialogContent
@@ -750,6 +750,6 @@ export function ApiKeysPageClient({ isPro, initialApiKeys }: Props) {
           )}
         </DialogContent>
       </Dialog>
-    </main>
+    </section>
   );
 }

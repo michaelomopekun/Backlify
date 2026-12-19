@@ -12,6 +12,7 @@ import {
   IconCheck,
   IconPlus,
   IconSettings,
+  IconKey,
   IconUser,
   IconLogout,
 } from "@tabler/icons-react";
@@ -352,6 +353,12 @@ export function ProjectHeader({
                 <Link href="/account">
                   <IconUser className="size-3.5" />
                   <span>Account Preferences</span>
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild className="text-xs text-neutral-300 hover:text-white hover:bg-white/[0.06] cursor-pointer gap-2">
+                <Link href="/account/api-keys">
+                  <IconKey className="size-3.5" />
+                  <span>API Keys</span>
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuSeparator className="bg-[#262626]" />

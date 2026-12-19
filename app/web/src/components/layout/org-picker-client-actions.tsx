@@ -103,7 +103,7 @@ export function OrgPickerClientActions({ userInitials, userEmail, userName }: Pr
             </Link>
           </DropdownMenuItem>
           <DropdownMenuItem asChild className="text-xs text-neutral-300 hover:text-white hover:bg-white/[0.06] cursor-pointer gap-2">
-            <Link href="/settings/api-keys">
+            <Link href="/account/api-keys">
               <IconKey className="size-3.5" />
               <span>API Keys</span>
             </Link>
