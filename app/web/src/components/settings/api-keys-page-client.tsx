@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import {
+  IconAlertTriangle,
   IconCheck,
   IconCopy,
   IconEye,
@@ -26,6 +27,8 @@ import {
   DialogClose,
   DialogContent,
   DialogDescription,
+  DialogFooter,
+  DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -332,6 +335,9 @@ export function ApiKeysPageClient({ isPro, initialApiKeys }: Props) {
   const [showMaskedKeys, setShowMaskedKeys] = useState<Record<string, boolean>>({});
   const [saving, setSaving] = useState(false);
   const [revokingId, setRevokingId] = useState<string | null>(null);
+  const [keyToRevoke, setKeyToRevoke] = useState<ApiKeyView | null>(null);
+  const [revokeConfirmation, setRevokeConfirmation] = useState("");
+  const [revokeError, setRevokeError] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [currentTime, setCurrentTime] = useState(0);
@@ -535,12 +541,26 @@ export function ApiKeysPageClient({ isPro, initialApiKeys }: Props) {
     }
   }
 
-  async function revokeApiKey(apiKey: ApiKeyView) {
-    const confirmed = window.confirm(`Revoke "${apiKey.name}"? This cannot be undone.`);
-    if (!confirmed) return;
+  function openRevokeDialog(apiKey: ApiKeyView) {
+    setKeyToRevoke(apiKey);
+    setRevokeConfirmation("");
+    setRevokeError("");
+  }
+
+  function closeRevokeDialog(open: boolean) {
+    if (open || revokingId) return;
+    setKeyToRevoke(null);
+    setRevokeConfirmation("");
+    setRevokeError("");
+  }
+
+  async function revokeApiKey(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const apiKey = keyToRevoke;
+    if (!apiKey || revokeConfirmation !== apiKey.name || revokingId) return;
 
     setRevokingId(apiKey.id);
-    setError("");
+    setRevokeError("");
     try {
       const response = await fetch(`/api/user/api-keys/${encodeURIComponent(apiKey.id)}`, {
         method: "DELETE",
@@ -560,8 +580,10 @@ export function ApiKeysPageClient({ isPro, initialApiKeys }: Props) {
         return next;
       });
       setNotice(`"${apiKey.name}" was revoked.`);
+      setKeyToRevoke(null);
+      setRevokeConfirmation("");
     } catch (revokeError) {
-      setError(revokeError instanceof Error ? revokeError.message : "Could not revoke API key");
+      setRevokeError(revokeError instanceof Error ? revokeError.message : "Could not revoke API key");
     } finally {
       setRevokingId(null);
     }
@@ -644,7 +666,7 @@ export function ApiKeysPageClient({ isPro, initialApiKeys }: Props) {
                             aria-label={`Revoke ${apiKey.name}`}
                             title={`Revoke ${apiKey.name}`}
                             disabled={Boolean(status) || revokingId === apiKey.id}
-                            onClick={() => revokeApiKey(apiKey)}
+                            onClick={() => openRevokeDialog(apiKey)}
                             className="size-9 shrink-0 cursor-pointer text-muted-foreground hover:text-destructive"
                           >
                             {revokingId === apiKey.id ? (
@@ -951,6 +973,82 @@ export function ApiKeysPageClient({ isPro, initialApiKeys }: Props) {
               </div>
             </form>
           )}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={keyToRevoke !== null} onOpenChange={closeRevokeDialog}>
+        <DialogContent
+          showCloseButton={false}
+          className="w-full max-w-[calc(100%-2rem)] rounded-2xl border border-border bg-card p-5 text-foreground sm:max-w-sm"
+        >
+          <DialogHeader className="gap-3">
+            <div className="flex items-start justify-between gap-3">
+              <DialogTitle className="flex items-center gap-2 text-base text-destructive">
+                <IconAlertTriangle aria-hidden="true" />
+                Are you absolutely sure?
+              </DialogTitle>
+              <DialogClose asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Close revoke confirmation"
+                  disabled={revokingId !== null}
+                  className="size-8 shrink-0 cursor-pointer text-muted-foreground"
+                >
+                  <IconX aria-hidden="true" />
+                </Button>
+              </DialogClose>
+            </div>
+            <DialogDescription className="flex flex-col gap-3 text-sm leading-6">
+              <span>
+                This will permanently revoke the API key{" "}
+                <strong className="text-foreground">{keyToRevoke?.name}</strong>. Any application using it will lose access.
+              </span>
+              <span>
+                To confirm, type{" "}
+                <code className="break-all rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-foreground">
+                  {keyToRevoke?.name}
+                </code>{" "}
+                below:
+              </span>
+            </DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={revokeApiKey} className="mt-4 flex flex-col gap-4">
+            <Label htmlFor="api-key-revoke-confirmation" className="sr-only">
+              Type the API key name to confirm revocation
+            </Label>
+            <Input
+              id="api-key-revoke-confirmation"
+              value={revokeConfirmation}
+              onChange={(event) => setRevokeConfirmation(event.target.value)}
+              placeholder={keyToRevoke?.name}
+              autoComplete="off"
+              disabled={revokingId !== null}
+              className="h-10 rounded-[10px] bg-muted/40 px-3 text-sm"
+            />
+            {revokeError && <p role="alert" className="text-sm text-destructive">{revokeError}</p>}
+            <DialogFooter className="border-t border-border pt-4">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={revokingId !== null}
+                onClick={() => closeRevokeDialog(false)}
+                className="h-9 cursor-pointer rounded-[10px] px-3.5 text-[13px]"
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                variant="destructive"
+                disabled={revokeConfirmation !== keyToRevoke?.name || revokingId !== null}
+                className="h-9 cursor-pointer rounded-[10px] px-3.5 text-[13px]"
+              >
+                {revokingId ? "Revoking..." : "I understand, revoke API key"}
+              </Button>
+            </DialogFooter>
+          </form>
         </DialogContent>
       </Dialog>
     </section>

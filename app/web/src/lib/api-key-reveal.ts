@@ -81,11 +81,84 @@ export async function sendApiKeyRevealOtp(
     }
 
     const resend = new Resend(resendApiKey);
+    const emailHtml = `
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <meta charset="utf-8" />
+          <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+          <style>
+            @media only screen and (max-width: 480px) {
+              .email-table {
+                padding: 20px 16px !important;
+                margin: 20px auto !important;
+              }
+              .otp-code {
+                font-size: 24px !important;
+                letter-spacing: 6px !important;
+                padding-left: 6px !important;
+              }
+              .otp-cell {
+                padding: 16px 12px !important;
+              }
+            }
+          </style>
+        </head>
+        <body style="background-color: #ffffff; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #000000;">
+          <table class="email-table" align="center" border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width: 520px; margin: 40px auto; padding: 20px 24px;">
+            <tr>
+              <td align="left" style="padding-bottom: 28px;">
+                <img src="https://backlify.space/backlify-logo-wrapped.png" width="42" height="42" alt="Backlify" style="display: block; border: 0;" />
+              </td>
+            </tr>
+            <tr>
+              <td align="left">
+                <h1 style="font-size: 24px; font-weight: 700; color: #000000; margin: 0 0 20px; letter-spacing: -0.4px;">
+                  Verify access to your Backlify API key
+                </h1>
+                <p style="font-size: 14px; color: #222222; margin: 0 0 12px; line-height: 1.5;">
+                  Hi there,
+                </p>
+                <p style="font-size: 14px; color: #444444; margin: 0 0 28px; line-height: 1.5;">
+                  Use this verification code to confirm your request to view an API key.
+                </p>
+              </td>
+            </tr>
+            <tr>
+              <td class="otp-cell" align="center" style="background-color: #f4f4f5; border-radius: 8px; padding: 20px 16px; text-align: center;">
+                <span class="otp-code" style="font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, Courier, monospace; font-size: 26px; font-weight: 700; letter-spacing: 8px; color: #000000; text-align: center; white-space: nowrap !important; word-break: keep-all !important; display: inline-block; padding-left: 8px; line-height: 1.2;">
+                  ${code}
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <td align="left" style="padding-top: 24px; padding-bottom: 28px;">
+                <p style="font-size: 13px; color: #666666; margin: 0; line-height: 1.5;">
+                  This code expires in 10 minutes. Never share it with anyone.
+                </p>
+              </td>
+            </tr>
+            <tr>
+              <td style="border-top: 1px solid #eaeaea; padding-top: 24px;">
+                <p style="font-size: 12px; color: #888888; line-height: 1.6; margin: 0 0 14px;">
+                  If you didn't request this, ignore this email. Backlify will never ask for this code by phone, chat, or email. For help, visit our <a href="https://backlify.space" style="color: #666666; text-decoration: underline;">Help page</a>.
+                </p>
+                <p style="font-size: 12px; color: #999999; line-height: 1.6; margin: 0;">
+                  Copyright © 2026 Backlify Inc. All rights reserved.<br />
+                  <a href="https://backlify.space" style="color: #999999; text-decoration: underline;">https://backlify.space</a>
+                </p>
+              </td>
+            </tr>
+          </table>
+        </body>
+      </html>
+    `;
     const result = await resend.emails.send({
       from: process.env.EMAIL_FROM || "Backlify <onboarding@resend.dev>",
       to: email,
       subject: "Verify access to your Backlify API key",
       text: `Your verification code is ${code}. It expires in 10 minutes. If you did not request this, you can ignore this email.`,
+      html: emailHtml,
     });
 
     if (result.error) {
