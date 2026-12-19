@@ -19,7 +19,7 @@ const CreateBackupInputSchema = z.object({
 
 export async function POST(req: NextRequest) {
   try {
-    const auth = await requireAuth();
+    const auth = await requireAuth(req);
     if (!auth.authorized) return auth.response;
 
     const body = await req.json().catch(() => ({}));
@@ -35,7 +35,7 @@ export async function POST(req: NextRequest) {
     const { projectId } = validated.data;
 
     // Project-scoped authorization: User must have at least 'member' role in this project's organization
-    const projectAuth = await authorizeProject(projectId, "member");
+    const projectAuth = await authorizeProject(projectId, "member", req);
     if (!projectAuth.authorized) {
       return projectAuth.response;
     }
@@ -129,7 +129,7 @@ export async function POST(req: NextRequest) {
 
 export async function GET(req: NextRequest) {
   try {
-    const auth = await requireAuth();
+    const auth = await requireAuth(req);
     if (!auth.authorized) return auth.response;
 
     const { searchParams } = new URL(req.url);
@@ -155,7 +155,7 @@ export async function GET(req: NextRequest) {
     // If specific projectId requested, check authorization on that project
     let authorizedProjectIds: string[] | undefined;
     if (projectId) {
-      const projectAuth = await authorizeProject(projectId, "member");
+      const projectAuth = await authorizeProject(projectId, "member", req);
       if (!projectAuth.authorized) {
         return projectAuth.response;
       }

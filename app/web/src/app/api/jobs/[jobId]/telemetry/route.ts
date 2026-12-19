@@ -27,13 +27,24 @@ export async function GET(
   let backupJob: any = null;
   let restoreJob: any = null;
 
-  const backupAuth = await authorizeBackupJob(jobId, "member").catch(() => null);
+  const backupAuth = await authorizeBackupJob(jobId, "member", request).catch(() => null);
   if (backupAuth?.authorized && "job" in backupAuth) {
     backupJob = backupAuth.job;
   } else {
-    const restoreAuth = await authorizeRestoreJob(jobId, "member").catch(() => null);
-    if (restoreAuth?.authorized && "restoreJob" in restoreAuth) {
+    const [restoreAuth, drillAuth] = await Promise.all([
+      authorizeRestoreJob(jobId, "member", request, "restores").catch(() => null),
+      authorizeRestoreJob(jobId, "member", request, "drDrills").catch(() => null),
+    ]);
+    if (
+      restoreAuth?.authorized &&
+      !restoreAuth.restoreJob.targetDatabaseUrl?.startsWith("headless")
+    ) {
       restoreJob = restoreAuth.restoreJob;
+    } else if (
+      drillAuth?.authorized &&
+      drillAuth.restoreJob.targetDatabaseUrl?.startsWith("headless")
+    ) {
+      restoreJob = drillAuth.restoreJob;
     } else {
       return new Response(
         JSON.stringify({ error: "Forbidden: You do not have access to view this job's telemetry stream." }),

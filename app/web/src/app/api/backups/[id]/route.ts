@@ -14,7 +14,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     }
 
     // Authorize: caller must have at least 'member' role in the backup job's project
-    const auth = await authorizeBackupJob(id, "member");
+    const auth = await authorizeBackupJob(id, "member", req);
     if (!auth.authorized) {
       return auth.response;
     }
@@ -72,7 +72,7 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
     }
 
     // Authorize: caller must have at least 'admin' role (owner or admin)
-    const auth = await authorizeBackupJob(id, "admin");
+    const auth = await authorizeBackupJob(id, "admin", req);
     if (!auth.authorized) {
       return auth.response;
     }

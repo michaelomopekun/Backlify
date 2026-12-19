@@ -21,7 +21,7 @@ const CreateScheduleInputSchema = z.object({
 
 export async function POST(req: NextRequest) {
   try {
-    const auth = await requireAuth();
+    const auth = await requireAuth(req);
     if (!auth.authorized) return auth.response;
 
     const body = await req.json().catch(() => ({}));
@@ -43,7 +43,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Authorize: user must have admin or owner role on the project's org to configure schedules
-    const projectAuth = await authorizeProject(projectId, "admin");
+    const projectAuth = await authorizeProject(projectId, "admin", req);
     if (!projectAuth.authorized) {
       return projectAuth.response;
     }
@@ -104,7 +104,7 @@ export async function POST(req: NextRequest) {
 
 export async function GET(req: NextRequest) {
   try {
-    const auth = await requireAuth();
+    const auth = await requireAuth(req);
     if (!auth.authorized) return auth.response;
 
     const { searchParams } = new URL(req.url);
@@ -113,7 +113,7 @@ export async function GET(req: NextRequest) {
     let schedules;
 
     if (projectId) {
-      const projectAuth = await authorizeProject(projectId, "member");
+      const projectAuth = await authorizeProject(projectId, "member", req);
       if (!projectAuth.authorized) {
         return projectAuth.response;
       }

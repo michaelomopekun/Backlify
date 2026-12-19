@@ -19,7 +19,7 @@ const CreateProjectInputSchema = z.object({
 
 export async function POST(req: NextRequest) {
   try {
-    const auth = await requireAuth();
+    const auth = await requireAuth(req);
     if (!auth.authorized) return auth.response;
 
     const body = await req.json().catch(() => ({}));
@@ -35,7 +35,7 @@ export async function POST(req: NextRequest) {
     const { orgId, name, databaseUrl, databaseEngine } = validated.data;
 
     // Verify user is an owner or admin of this organization
-    const orgAuth = await authorizeOrg(orgId, "admin");
+    const orgAuth = await authorizeOrg(orgId, "admin", req);
     if (!orgAuth.authorized) {
       return orgAuth.response;
     }
@@ -105,9 +105,9 @@ export async function POST(req: NextRequest) {
   }
 }
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   try {
-    const auth = await requireAuth();
+    const auth = await requireAuth(req);
     if (!auth.authorized) return auth.response;
 
     // Strictly scope projects to organizations the authenticated user belongs to
