@@ -12,7 +12,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     }
 
     // Authorize: caller must have at least 'member' role in the project
-    const auth = await authorizeRestoreJob(id, "member");
+    const auth = await authorizeRestoreJob(id, "member", req);
     if (!auth.authorized) {
       return auth.response;
     }

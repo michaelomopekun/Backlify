@@ -26,7 +26,7 @@ export async function loginCommand(options: { token?: string; url?: string }) {
   if (!token) {
     console.log(
       pc.dim("To generate an API token, visit: ") +
-        pc.cyan(`${apiUrl}/settings/api-keys\n`)
+        pc.cyan(`${apiUrl}/account/api-keys\n`)
     );
     token = await prompt(pc.bold("Enter your Backlify API token: "));
   }
@@ -40,7 +40,7 @@ export async function loginCommand(options: { token?: string; url?: string }) {
 
   try {
     const client = new CliApiClient({ apiUrl, apiKey: token });
-    const user = await client.verifyAuth().catch(() => ({ email: "authenticated_user", orgs: [] }));
+    const user = await client.verifyAuth();
 
     globalConfig.set({
       apiKey: token,

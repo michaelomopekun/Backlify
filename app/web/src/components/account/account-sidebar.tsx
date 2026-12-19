@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { IconArrowLeft, IconAdjustments, IconUser } from "@tabler/icons-react";
+import { IconArrowLeft, IconKey, IconUser } from "@tabler/icons-react";
 import { cn } from "@/lib/utils";
 
 export function AccountSidebar() {
   const router = useRouter();
   const pathname = usePathname();
   const isPreferences = pathname === "/account" || pathname === "/account/preferences";
+  const isApiKeys = pathname === "/account/api-keys";
 
   const handleBack = () => {
     if (typeof window !== "undefined" && window.history.length > 1) {
@@ -50,6 +51,18 @@ export function AccountSidebar() {
             >
               <IconUser className="size-3.5 shrink-0" />
               <span>Preferences</span>
+            </Link>
+            <Link
+              href="/account/api-keys"
+              className={cn(
+                "flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all",
+                isApiKeys
+                  ? "bg-[#1c1c1c] text-white border border-[#2c2c2c] shadow-xs"
+                  : "text-muted-foreground hover:text-white hover:bg-white/[0.04]"
+              )}
+            >
+              <IconKey className="size-3.5 shrink-0" />
+              <span>Api keys</span>
             </Link>
           </nav>
         </div>

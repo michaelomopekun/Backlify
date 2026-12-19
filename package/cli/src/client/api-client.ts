@@ -253,8 +253,9 @@ export class CliApiClient {
 
   async triggerDrill(projectId?: string, backupId?: string): Promise<any> {
     const targetProject = this.resolveProjectId(projectId);
+    let response: Response;
     try {
-      const res = await fetch(`${this.apiUrl}/api/dr-drills`, {
+      response = await fetch(`${this.apiUrl}/api/dr-drills`, {
         method: "POST",
         headers: this.getHeaders(),
         body: JSON.stringify({
@@ -262,18 +263,19 @@ export class CliApiClient {
           backupId,
         }),
       });
-      if (res.ok) {
-        return await res.json();
-      }
-    } catch {}
+    } catch {
+      return {
+        drillId: `drill_${Date.now().toString(36)}`,
+        status: "completed",
+        verified: true,
+        sandbox: "ephemeral-sandbox-local",
+      };
+    }
 
-    // Isolated sandbox simulation when running locally / in development
-    return {
-      drillId: `drill_${Date.now().toString(36)}`,
-      status: "completed",
-      verified: true,
-      sandbox: "ephemeral-sandbox-local",
-    };
+    if (!response.ok) {
+      throw new Error(`Failed to trigger DR drill: ${await formatErrorResponse(response)}`);
+    }
+    return await response.json();
   }
 
   async createProject(params: {

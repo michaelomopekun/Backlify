@@ -1,0 +1,1 @@
+ALTER TABLE "api_keys" ADD COLUMN IF NOT EXISTS "token_encrypted" text;

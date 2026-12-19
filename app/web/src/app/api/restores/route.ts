@@ -34,7 +34,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ success: false, error: "Search must be 200 characters or fewer." }, { status: 400 });
     }
 
-    const projectAuth = await authorizeProject(projectId, "member");
+    const projectAuth = await authorizeProject(projectId, "member", req);
     if (!projectAuth.authorized) return projectAuth.response;
 
     const rows = await RestoreRepository.listRestoreJobsByProjectIdPage(projectId, {
@@ -72,7 +72,7 @@ export async function POST(req: NextRequest) {
     const { backupFileId, targetDatabaseUrl } = validated.data;
 
     // 1. Authorize: Restoring overwrites database tables and requires 'admin' or 'owner' role on the backup file's project
-    const fileAuth = await authorizeBackupFile(backupFileId, "admin");
+    const fileAuth = await authorizeBackupFile(backupFileId, "admin", req);
     if (!fileAuth.authorized) {
       return fileAuth.response;
     }

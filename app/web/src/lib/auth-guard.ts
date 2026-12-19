@@ -1,14 +1,18 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser, CurrentUser } from "@/lib/current-user";
 import {
+  ApiKeyRepository,
   OrganizationRepository,
   ProjectRepository,
   BackupRepository,
   BackupFileRepository,
   RestoreRepository,
   ScheduleRepository,
+  UserRepository,
 } from "db";
 import { logger } from "shared/config/logger";
+import { allowsApiKeyPermission, getApiKeyRequirement, hashApiKeyToken } from "@/lib/api-key-token";
+import type { ApiKeyPermissionRequirement } from "@/lib/api-key-token";
 
 export type OrgRole = "owner" | "admin" | "member";
 
@@ -79,10 +83,86 @@ export async function getUserOrgRole(
 /**
  * Ensures the request is authenticated with a valid session user.
  */
-export async function requireAuth(): Promise<
+export async function requireAuth(
+  request?: Request,
+  permissionResource?: ApiKeyPermissionRequirement["resource"],
+): Promise<
   | { authorized: true; user: CurrentUser }
   | { authorized: false; response: NextResponse }
 > {
+  const authorization = request?.headers.get("authorization");
+  const apiKeyHeader = request?.headers.get("x-api-key");
+  if (authorization || apiKeyHeader) {
+    const bearerMatch = authorization?.match(/^Bearer\s+(.+)$/i);
+    const token = (authorization ? bearerMatch?.[1] : apiKeyHeader)?.trim();
+    if (!token) {
+      return {
+        authorized: false,
+        response: NextResponse.json(
+          { success: false, error: "Unauthorized: Invalid API key" },
+          { status: 401 }
+        ),
+      };
+    }
+
+    const apiKey = await ApiKeyRepository.findActiveByHash(hashApiKeyToken(token));
+    if (!apiKey) {
+      return {
+        authorized: false,
+        response: NextResponse.json(
+          { success: false, error: "Unauthorized: Invalid or expired API key" },
+          { status: 401 }
+        ),
+      };
+    }
+
+    const requirement = request
+      ? getApiKeyRequirement(request, permissionResource)
+      : undefined;
+    if (
+      requirement === undefined ||
+      (requirement !== null && !allowsApiKeyPermission(apiKey.permissions, requirement))
+    ) {
+      return {
+        authorized: false,
+        response: NextResponse.json(
+          { success: false, error: "Forbidden: This API key does not have permission for this endpoint" },
+          { status: 403 }
+        ),
+      };
+    }
+
+    const dbUser = await UserRepository.getUserById(apiKey.userId);
+    if (!dbUser) {
+      return {
+        authorized: false,
+        response: NextResponse.json(
+          { success: false, error: "Unauthorized: API key owner no longer exists" },
+          { status: 401 }
+        ),
+      };
+    }
+
+    await ApiKeyRepository.updateLastUsed(apiKey.id);
+    const name = dbUser.name || dbUser.email.split("@")[0] || "User";
+    return {
+      authorized: true,
+      user: {
+        id: dbUser.id,
+        name,
+        email: dbUser.email,
+        image: dbUser.image,
+        initials:
+          name
+            .split(" ")
+            .map((part) => part[0])
+            .join("")
+            .slice(0, 2)
+            .toUpperCase() || "U",
+      },
+    };
+  }
+
   const user = await getCurrentUser();
   if (!user) {
     return {
@@ -101,9 +181,11 @@ export async function requireAuth(): Promise<
  */
 export async function authorizeOrg(
   orgId: string,
-  minRole: OrgRole = "member"
+  minRole: OrgRole = "member",
+  request?: Request,
+  permissionResource?: ApiKeyPermissionRequirement["resource"],
 ): Promise<AuthCheckResult<{ org: any }>> {
-  const auth = await requireAuth();
+  const auth = await requireAuth(request, permissionResource);
   if (!auth.authorized) return auth;
 
   const membership = await getUserOrgRole(auth.user.id, auth.user.email, orgId);
@@ -155,9 +237,11 @@ export async function authorizeOrg(
  */
 export async function authorizeProject(
   projectId: string,
-  minRole: OrgRole = "member"
+  minRole: OrgRole = "member",
+  request?: Request,
+  permissionResource?: ApiKeyPermissionRequirement["resource"],
 ): Promise<AuthCheckResult<{ project: any; org: any }>> {
-  const auth = await requireAuth();
+  const auth = await requireAuth(request, permissionResource);
   if (!auth.authorized) return auth;
 
   const project = await ProjectRepository.getProjectById(projectId);
@@ -181,7 +265,7 @@ export async function authorizeProject(
     };
   }
 
-  const orgAuth = await authorizeOrg(project.orgId, minRole);
+  const orgAuth = await authorizeOrg(project.orgId, minRole, request, permissionResource);
   if (!orgAuth.authorized) {
     return orgAuth;
   }
@@ -200,9 +284,10 @@ export async function authorizeProject(
  */
 export async function authorizeBackupJob(
   jobId: string,
-  minRole: OrgRole = "member"
+  minRole: OrgRole = "member",
+  request?: Request
 ): Promise<AuthCheckResult<{ job: any; project: any; org: any }>> {
-  const auth = await requireAuth();
+  const auth = await requireAuth(request, "backups");
   if (!auth.authorized) return auth;
 
   const job = await BackupRepository.getJobById(jobId);
@@ -226,7 +311,7 @@ export async function authorizeBackupJob(
     };
   }
 
-  const projectAuth = await authorizeProject(job.projectId, minRole);
+  const projectAuth = await authorizeProject(job.projectId, minRole, request, "backups");
   if (!projectAuth.authorized) {
     return projectAuth;
   }
@@ -246,9 +331,11 @@ export async function authorizeBackupJob(
  */
 export async function authorizeBackupFile(
   fileId: string,
-  minRole: OrgRole = "member"
+  minRole: OrgRole = "member",
+  request?: Request,
+  permissionResource?: ApiKeyPermissionRequirement["resource"],
 ): Promise<AuthCheckResult<{ file: any; job?: any; project: any; org: any }>> {
-  const auth = await requireAuth();
+  const auth = await requireAuth(request, permissionResource);
   if (!auth.authorized) return auth;
 
   let file = await BackupFileRepository.getBackupFileById(fileId);
@@ -287,7 +374,7 @@ export async function authorizeBackupFile(
     };
   }
 
-  const projectAuth = await authorizeProject(projectId, minRole);
+  const projectAuth = await authorizeProject(projectId, minRole, request, permissionResource);
   if (!projectAuth.authorized) {
     return projectAuth;
   }
@@ -308,9 +395,11 @@ export async function authorizeBackupFile(
  */
 export async function authorizeRestoreJob(
   jobId: string,
-  minRole: OrgRole = "member"
+  minRole: OrgRole = "member",
+  request?: Request,
+  permissionResource: ApiKeyPermissionRequirement["resource"] = "restores",
 ): Promise<AuthCheckResult<{ restoreJob: any; project: any; org: any }>> {
-  const auth = await requireAuth();
+  const auth = await requireAuth(request, permissionResource);
   if (!auth.authorized) return auth;
 
   const restoreJob = await RestoreRepository.getJobById(jobId);
@@ -334,7 +423,12 @@ export async function authorizeRestoreJob(
     };
   }
 
-  const fileAuth = await authorizeBackupFile(restoreJob.backupFileId, minRole);
+  const fileAuth = await authorizeBackupFile(
+    restoreJob.backupFileId,
+    minRole,
+    request,
+    permissionResource,
+  );
   if (!fileAuth.authorized) {
     return fileAuth;
   }
@@ -354,9 +448,10 @@ export async function authorizeRestoreJob(
  */
 export async function authorizeSchedule(
   scheduleId: string,
-  minRole: OrgRole = "member"
+  minRole: OrgRole = "member",
+  request?: Request
 ): Promise<AuthCheckResult<{ schedule: any; project: any; org: any }>> {
-  const auth = await requireAuth();
+  const auth = await requireAuth(request);
   if (!auth.authorized) return auth;
 
   const schedule = await ScheduleRepository.getScheduleById(scheduleId);
@@ -370,7 +465,7 @@ export async function authorizeSchedule(
     };
   }
 
-  const projectAuth = await authorizeProject(schedule.projectId, minRole);
+  const projectAuth = await authorizeProject(schedule.projectId, minRole, request, "backups");
   if (!projectAuth.authorized) {
     return projectAuth;
   }

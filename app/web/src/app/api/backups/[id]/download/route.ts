@@ -15,7 +15,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     }
 
     // 1. Authorize: Downloading raw database dumps requires 'admin' or 'owner' role
-    const auth = await authorizeBackupJob(id, "admin");
+    const auth = await authorizeBackupJob(id, "admin", req);
     if (!auth.authorized) {
       return auth.response;
     }

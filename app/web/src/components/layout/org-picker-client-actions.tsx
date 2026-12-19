@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { IconHelp, IconSearch, IconBulb, IconLogout, IconUser } from "@tabler/icons-react";
+import { IconHelp, IconSearch, IconBulb, IconKey, IconLogout, IconUser } from "@tabler/icons-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -100,6 +100,12 @@ export function OrgPickerClientActions({ userInitials, userEmail, userName }: Pr
             <Link href="/account">
               <IconUser className="size-3.5" />
               <span>Account Preferences</span>
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild className="text-xs text-neutral-300 hover:text-white hover:bg-white/[0.06] cursor-pointer gap-2">
+            <Link href="/account/api-keys">
+              <IconKey className="size-3.5" />
+              <span>API Keys</span>
             </Link>
           </DropdownMenuItem>
           <DropdownMenuSeparator className="bg-[#262626]" />
