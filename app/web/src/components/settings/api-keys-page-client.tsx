@@ -463,7 +463,7 @@ export function ApiKeysPageClient({ isPro, initialApiKeys }: Props) {
             One account subscription covers all organizations you own. Usage limits are shared across them.
           </p>
         </div>
-        <Card className="w-full max-w-[45.25rem] gap-[5px] rounded-[25px] border-0 bg-card p-2.5 ring-0">
+        <Card className="h-[261px] w-full max-w-[724px] gap-[5px] rounded-[25px] border-0 bg-card p-2.5 ring-0">
           <MatrixArt variant="card" className="h-[149px] rounded-[17px]" />
           <CardHeader className="flex h-[87px] items-center justify-between gap-2.5 px-5 pt-[30px] pb-[15px]">
             <CardTitle className="font-sans text-[32px] leading-[39px] font-medium">
