@@ -459,7 +459,9 @@ export function ApiKeysPageClient({ isPro, initialApiKeys }: Props) {
     }
 
     if (!apiKey.canReveal) {
-      setError("This key cannot be copied. Create a replacement key to enable secure copying.");
+      setError(
+        "This key was created before secure copying was available. Its original token cannot be recovered; create a replacement key.",
+      );
       return;
     }
 
@@ -679,11 +681,11 @@ export function ApiKeysPageClient({ isPro, initialApiKeys }: Props) {
                                 ? availableTokens[apiKey.id]
                                   ? "Copy API key"
                                   : "Verify your email to copy this key"
-                                : "Create a replacement key to enable secure copying"
+                                : "Original token cannot be recovered; create a replacement key"
                             }
-                            disabled={!apiKey.canReveal || Boolean(status)}
+                            disabled={Boolean(status)}
                             onClick={() => copyApiKey(apiKey)}
-                            className="size-8 shrink-0 cursor-pointer text-muted-foreground disabled:cursor-not-allowed"
+                            className="size-8 shrink-0 cursor-pointer text-foreground/80 hover:text-foreground disabled:cursor-not-allowed"
                           >
                             <IconCopy aria-hidden="true" />
                           </Button>
