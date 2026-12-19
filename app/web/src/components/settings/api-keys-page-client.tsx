@@ -145,46 +145,44 @@ function PermissionEditor({
         <span className="text-[13px] leading-4 font-medium text-foreground">Permissions</span>
         <span className="text-xs leading-4 text-muted-foreground">Read is the safe default</span>
       </legend>
-      <div className="overflow-x-auto rounded-[10px] border border-border">
-        <div className="min-w-[26.875rem]">
-          <div className="grid grid-cols-[minmax(0,1fr)_repeat(3,3.5rem)] items-center bg-muted/40 px-3.5 text-xs leading-4 text-muted-foreground">
-            <span className="py-2">Resource</span>
-            {permissionOptions.map((option) => (
-              <span className="text-center capitalize" key={option}>
-                {option}
-              </span>
-            ))}
-          </div>
-          {permissionResources.map(({ key, label }) => {
-            const locked = key === "drDrills" && !isPro;
-            return (
-              <div
-                key={key}
-                className="grid grid-cols-[minmax(0,1fr)_repeat(3,3.5rem)] items-center border-t border-border px-3.5"
-              >
-                <span className="flex items-center gap-1.5 py-1 text-[13px] leading-4 text-foreground">
-                  {label}
-                  {locked && (
-                    <Badge variant="secondary" className="h-[18px] gap-1 rounded-[5px] px-1.5 text-[10px]">
-                      <IconLock aria-hidden="true" />
-                      Pro
-                    </Badge>
-                  )}
-                </span>
-                {permissionOptions.map((option) => (
-                  <PermissionRadio
-                    key={option}
-                    resource={key}
-                    value={permissions[key]}
-                    option={option}
-                    disabled={locked}
-                    onChange={(permission) => onChange(key, permission)}
-                  />
-                ))}
-              </div>
-            );
-          })}
+      <div className="min-w-0 overflow-hidden rounded-[10px] border border-border">
+        <div className="grid grid-cols-[minmax(0,1fr)_repeat(3,minmax(2rem,3.5rem))] items-center bg-muted/40 px-3.5 text-xs leading-4 text-muted-foreground">
+          <span className="py-2">Resource</span>
+          {permissionOptions.map((option) => (
+            <span className="text-center capitalize" key={option}>
+              {option}
+            </span>
+          ))}
         </div>
+        {permissionResources.map(({ key, label }) => {
+          const locked = key === "drDrills" && !isPro;
+          return (
+            <div
+              key={key}
+              className="grid grid-cols-[minmax(0,1fr)_repeat(3,minmax(2rem,3.5rem))] items-center border-t border-border px-3.5"
+            >
+              <span className="flex items-center gap-1.5 py-1 text-[13px] leading-4 text-foreground">
+                {label}
+                {locked && (
+                  <Badge variant="secondary" className="h-[18px] gap-1 rounded-[5px] px-1.5 text-[10px]">
+                    <IconLock aria-hidden="true" />
+                    Pro
+                  </Badge>
+                )}
+              </span>
+              {permissionOptions.map((option) => (
+                <PermissionRadio
+                  key={option}
+                  resource={key}
+                  value={permissions[key]}
+                  option={option}
+                  disabled={locked}
+                  onChange={(permission) => onChange(key, permission)}
+                />
+              ))}
+            </div>
+          );
+        })}
       </div>
     </fieldset>
   );
@@ -448,7 +446,7 @@ export function ApiKeysPageClient({ isPro, initialApiKeys }: Props) {
   return (
     <section className="w-full max-w-6xl pb-24 font-sans">
       <header className="mb-10">
-        <h1 className="text-2xl font-semibold uppercase tracking-tight text-foreground sm:text-[28px]">
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-[28px]">
           API Keys
         </h1>
         <p className="mt-1 text-xs text-muted-foreground sm:text-sm">
