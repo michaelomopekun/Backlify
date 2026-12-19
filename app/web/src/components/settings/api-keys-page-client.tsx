@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import {
   IconCheck,
   IconCopy,
@@ -70,69 +70,6 @@ const permissionBadgeOrder: Array<{ key: PermissionResource; label: string }> = 
   { key: "drDrills", label: "DR drill" },
   { key: "backups", label: "Backup" },
 ];
-
-function PixelRain({ className = "" }: { className?: string }) {
-  const fadeId = useId().replace(/:/g, "");
-  const cutouts = Array.from({ length: 10 }, (_, row) =>
-    Array.from({ length: 50 }, (_, column) => {
-      const seed = (row * 47 + column * 29 + row * column * 7) % 19;
-      if (seed < 5 + Math.floor(row / 2)) return null;
-
-      const width = 8 + ((seed * 7) % 30);
-      return (
-        <rect
-          key={`${row}-${column}`}
-          x={column * 20 + ((row * 13) % 9)}
-          y={row * 9 + 2}
-          width={width}
-          height={5}
-        />
-      );
-    }),
-  );
-
-  const fallingPixels = Array.from({ length: 92 }, (_, column) => {
-    const seed = (column * 31 + 17) % 23;
-    const center = 1 - Math.abs(column - 46) / 58;
-    const depth = 14 + Math.round(center * 46) + (seed % 17);
-    return Array.from({ length: Math.floor(depth / 7) }, (_, row) => {
-      const skip = (seed + row * 11 + column * 3) % 5 === 0;
-      if (skip) return null;
-
-      return (
-        <rect
-          key={`${column}-${row}`}
-          x={column * 11}
-          y={91 + row * 8}
-          width={4 + (seed % 4)}
-          height={4}
-        />
-      );
-    });
-  });
-
-  return (
-    <div
-      aria-hidden="true"
-      className={`relative overflow-hidden bg-background text-primary ${className}`}
-    >
-      <svg
-        viewBox="0 0 1000 200"
-        preserveAspectRatio="xMidYMin slice"
-        className="absolute inset-0 size-full"
-      >
-        <rect width="1000" height="90" fill="currentColor" />
-        <g fill="var(--background)">{cutouts}</g>
-        <g fill="currentColor">{fallingPixels}</g>
-        <linearGradient id={`pixel-fade-${fadeId}`} x1="0" x2="0" y1="0" y2="1">
-          <stop offset="60%" stopColor="var(--background)" stopOpacity="0" />
-          <stop offset="100%" stopColor="var(--background)" />
-        </linearGradient>
-        <rect y="115" width="1000" height="85" fill={`url(#pixel-fade-${fadeId})`} />
-      </svg>
-    </div>
-  );
-}
 
 function formatDate(value: string): string {
   return new Intl.DateTimeFormat("en-US", {
@@ -337,11 +274,11 @@ function PermissionBadges({ permissions }: { permissions: ApiKeyPermissions }) {
   );
 }
 
-function PixelDialogHeader() {
+function MatrixArt({ className = "" }: { className?: string }) {
   return (
     <div
       aria-hidden="true"
-      className="h-[149px] shrink-0 rounded-t-[15px] bg-card"
+      className={`bg-card ${className}`}
       style={{
         backgroundImage: "url('/api-key-dialog-dither.svg')",
         backgroundPosition: "center",
@@ -350,6 +287,10 @@ function PixelDialogHeader() {
       }}
     />
   );
+}
+
+function PixelDialogHeader() {
+  return <MatrixArt className="h-[149px] shrink-0 rounded-t-[15px]" />;
 }
 
 function PreviewField({ children }: { children: ReactNode }) {
@@ -517,7 +458,7 @@ export function ApiKeysPageClient({ isPro, initialApiKeys }: Props) {
           </p>
         </div>
         <Card className="w-full max-w-[45.25rem] gap-[5px] rounded-[25px] border-0 bg-card p-2.5 ring-0">
-          <PixelRain className="h-[149px] rounded-[17px]" />
+          <MatrixArt className="h-[149px] rounded-[17px]" />
           <CardHeader className="flex h-[87px] items-center justify-between gap-2.5 px-5 pt-[30px] pb-[15px]">
             <CardTitle className="font-sans text-[32px] leading-[39px] font-medium">
               API Key
