@@ -274,23 +274,29 @@ function PermissionBadges({ permissions }: { permissions: ApiKeyPermissions }) {
   );
 }
 
-function MatrixArt({ className = "" }: { className?: string }) {
+function MatrixArt({
+  className = "",
+  variant,
+}: {
+  className?: string;
+  variant: "card" | "dialog";
+}) {
   return (
     <div
       aria-hidden="true"
       className={`bg-card ${className}`}
       style={{
-        backgroundImage: "url('/api-key-dialog-dither.svg')",
+        backgroundImage: `url('/api-key-${variant}-dither.svg')`,
         backgroundPosition: "center",
         backgroundRepeat: "no-repeat",
-        backgroundSize: "min(100%, 480px) auto",
+        backgroundSize: variant === "card" ? "min(100%, 704px) auto" : "min(100%, 480px) auto",
       }}
     />
   );
 }
 
 function PixelDialogHeader() {
-  return <MatrixArt className="h-[149px] shrink-0 rounded-t-[15px]" />;
+  return <MatrixArt variant="dialog" className="h-[149px] shrink-0 rounded-t-[15px]" />;
 }
 
 function PreviewField({ children }: { children: ReactNode }) {
@@ -458,7 +464,7 @@ export function ApiKeysPageClient({ isPro, initialApiKeys }: Props) {
           </p>
         </div>
         <Card className="w-full max-w-[45.25rem] gap-[5px] rounded-[25px] border-0 bg-card p-2.5 ring-0">
-          <MatrixArt className="h-[149px] rounded-[17px]" />
+          <MatrixArt variant="card" className="h-[149px] rounded-[17px]" />
           <CardHeader className="flex h-[87px] items-center justify-between gap-2.5 px-5 pt-[30px] pb-[15px]">
             <CardTitle className="font-sans text-[32px] leading-[39px] font-medium">
               API Key
