@@ -124,7 +124,8 @@ export BACKLIFY_PG_BIN_DIR=/usr/lib/postgresql/16/bin
 ```bash
 npx backlify login
 ```
-*(Prompts for your Backlify API token or opens the browser sign-in flow).*
+
+Create a token in **Settings > API keys** (`/settings/api-keys`) and paste it at the prompt. The CLI verifies the token before saving it.
 
 ### 2. Initialize in your project repository
 

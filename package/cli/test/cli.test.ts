@@ -1,10 +1,22 @@
 import { execa } from "execa";
+import { createServer } from "node:http";
 import assert from "node:assert/strict";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const cliEntry = path.resolve(__dirname, "../bin/backlify.ts");
+const testToken = "bk_live_test_secret_token_123";
+const authServer = createServer((request, response) => {
+  response.setHeader("Content-Type", "application/json");
+  if (request.url === "/api/auth/me" && request.headers.authorization === `Bearer ${testToken}`) {
+    response.writeHead(200);
+    response.end(JSON.stringify({ email: "cli-test@backlify.dev", orgs: [] }));
+    return;
+  }
+  response.writeHead(request.url === "/api/auth/me" ? 401 : 404);
+  response.end(JSON.stringify({ error: "Not found" }));
+});
 
 function stripAnsi(str: string): string {
   return str.replace(/\x1B\[[0-9;]*[a-zA-Z]/g, "");
@@ -37,6 +49,15 @@ async function runCli(args: string[], options: { expectFail?: boolean } = {}) {
 
 async function runAllTests() {
   console.log("🧪 Starting Backlify CLI Integration Test Suite...\n");
+  await new Promise<void>((resolve, reject) => {
+    authServer.once("error", reject);
+    authServer.listen(0, "127.0.0.1", resolve);
+  });
+  const address = authServer.address();
+  if (!address || typeof address === "string") {
+    throw new Error("Could not start the CLI test API server");
+  }
+  const apiUrl = `http://127.0.0.1:${address.port}`;
 
   // 1. Help flag
   console.log("▶ Test 1: backlify --help");
@@ -55,10 +76,16 @@ async function runAllTests() {
 
   // 3. Login
   console.log("▶ Test 3: backlify login --token <test_token>");
-  const loginRes = await runCli(["login", "--token", "bkl_test_secret_token_123"]);
+  const invalidLoginRes = await runCli(
+    ["login", "--token", "bk_live_invalid_token", "--url", apiUrl],
+    { expectFail: true },
+  );
+  assert.notEqual(invalidLoginRes.exitCode, 0);
+  assert.match(invalidLoginRes.cleanStdout, /Invalid or expired API token/);
+  const loginRes = await runCli(["login", "--token", testToken, "--url", apiUrl]);
   assert.equal(loginRes.exitCode, 0);
   assert.match(loginRes.cleanStdout, /Successfully logged in/);
-  console.log("  ✔ login command saves credentials\n");
+  console.log("  ✔ login verifies tokens and saves valid credentials\n");
 
   // 4. Whoami
   console.log("▶ Test 4: backlify whoami");
@@ -155,7 +182,13 @@ async function runAllTests() {
   console.log("═══════════════════════════════════════════════════════\n");
 }
 
-runAllTests().catch((err) => {
-  console.error("❌ Test failed:", err);
-  process.exit(1);
-});
+runAllTests()
+  .catch((err) => {
+    console.error("❌ Test failed:", err);
+    process.exitCode = 1;
+  })
+  .finally(async () => {
+    if (authServer.listening) {
+      await new Promise<void>((resolve) => authServer.close(() => resolve()));
+    }
+  });
