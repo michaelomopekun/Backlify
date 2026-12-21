@@ -63,6 +63,7 @@ const permissionResources: Array<{
   key: PermissionResource;
   label: string;
 }> = [
+  { key: "projects", label: "Projects" },
   { key: "backups", label: "Backup" },
   { key: "restores", label: "Restore" },
   { key: "drDrills", label: "DR drill" },
@@ -70,6 +71,7 @@ const permissionResources: Array<{
 
 const permissionOptions: ApiKeyPermission[] = ["none", "read", "write"];
 const permissionBadgeOrder: Array<{ key: PermissionResource; label: string }> = [
+  { key: "projects", label: "Projects" },
   { key: "restores", label: "Restore" },
   { key: "drDrills", label: "DR drill" },
   { key: "backups", label: "Backup" },
@@ -147,7 +149,7 @@ function PermissionEditor({
     <fieldset className="min-w-0">
       <legend className="mb-2 flex w-full items-center justify-between gap-3">
         <span className="text-[13px] leading-4 font-medium text-foreground">Permissions</span>
-        <span className="text-xs leading-4 text-muted-foreground">Read is the safe default</span>
+        <span className="text-xs leading-4 text-muted-foreground">CLI init needs Projects: write</span>
       </legend>
       <div className="min-w-0 overflow-hidden rounded-[10px] border border-border">
         <div className="grid grid-cols-[minmax(0,1fr)_repeat(3,minmax(2rem,3.5rem))] items-center bg-muted/40 px-3.5 text-xs leading-4 text-muted-foreground">
@@ -252,6 +254,7 @@ function PermissionBadges({ permissions }: { permissions: ApiKeyPermissions }) {
     backups: "border-primary/20 bg-primary/20 text-foreground",
     restores: "border-success/20 bg-success/20 text-foreground",
     drDrills: "border-info/20 bg-info/20 text-foreground",
+    projects: "border-primary/20 bg-primary/20 text-foreground",
   };
 
   return (
@@ -316,6 +319,7 @@ export function ApiKeysPageClient({ isPro, initialApiKeys }: Props) {
   const [name, setName] = useState("");
   const [expiresIn, setExpiresIn] = useState<ExpiryChoice>("90d");
   const [permissions, setPermissions] = useState<ApiKeyPermissions>({
+    projects: "none",
     backups: "read",
     restores: "write",
     drDrills: isPro ? "read" : "none",
@@ -357,6 +361,7 @@ export function ApiKeysPageClient({ isPro, initialApiKeys }: Props) {
     setName("");
     setExpiresIn("90d");
     setPermissions({
+      projects: "none",
       backups: "read",
       restores: "write",
       drDrills: isPro ? "read" : "none",

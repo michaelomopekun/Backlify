@@ -4,6 +4,7 @@ import { users } from "./user";
 export type ApiKeyPermission = "none" | "read" | "write";
 
 export interface ApiKeyPermissions {
+  projects: ApiKeyPermission;
   backups: ApiKeyPermission;
   restores: ApiKeyPermission;
   drDrills: ApiKeyPermission;

@@ -129,7 +129,6 @@ export function getApiKeyRequirement(
   }
 
   if (pathname === "/api/auth/me" && method === "GET") return null;
-  if (pathname === "/api/projects" && method === "GET") return null;
 
   if (
     pathname === "/api/backups" ||
@@ -139,6 +138,13 @@ export function getApiKeyRequirement(
   ) {
     return {
       resource: "backups",
+      action: method === "GET" ? "read" : "write",
+    };
+  }
+
+  if (pathname === "/api/projects" || /^\/api\/projects\/[^/]+$/.test(pathname)) {
+    return {
+      resource: "projects",
       action: method === "GET" ? "read" : "write",
     };
   }
@@ -161,7 +167,7 @@ export function getApiKeyRequirement(
 }
 
 export function allowsApiKeyPermission(
-  permissions: ApiKeyPermissions,
+  permissions: Partial<ApiKeyPermissions>,
   requirement: ApiKeyPermissionRequirement,
 ): boolean {
   const permission = permissions[requirement.resource];

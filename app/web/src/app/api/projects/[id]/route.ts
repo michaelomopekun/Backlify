@@ -14,7 +14,16 @@ const UpdateProjectInputSchema = z.object({
   name: z.string().min(1, "Name is required").max(255).optional(),
   environment: z.string().max(50).optional(),
   databaseUrl: z.string().min(1, "Invalid database URL").optional(),
-  databaseEngine: z.enum(["postgres", "mysql", "mongodb"]).optional(),
+  databaseEngine: z.enum([
+    "postgres",
+    "postgresql",
+    "mysql",
+    "mysqlx",
+    "mongodb",
+    "supabase",
+    "neon",
+    "timescaledb",
+  ]).optional(),
   useCustomVault: z.boolean().optional(),
   vaultProvider: z.string().max(50).optional(),
   vaultBucket: z.string().max(255).optional(),
@@ -43,7 +52,7 @@ export async function GET(
     }
 
     // Project-scoped authorization (member, admin, or owner)
-    const auth = await authorizeProject(id, "member");
+    const auth = await authorizeProject(id, "member", req);
     if (!auth.authorized) {
       return auth.response;
     }
@@ -78,7 +87,7 @@ export async function PATCH(
     }
 
     // Project-scoped authorization: Requires admin or owner role
-    const auth = await authorizeProject(id, "admin");
+    const auth = await authorizeProject(id, "admin", req);
     if (!auth.authorized) {
       return auth.response;
     }
@@ -95,7 +104,9 @@ export async function PATCH(
 
     // SSRF validation if databaseUrl is updated
     if (validated.data.databaseUrl) {
-      const ssrfCheck = await validateSafeDatabaseUrl(validated.data.databaseUrl);
+      const ssrfCheck = await validateSafeDatabaseUrl(validated.data.databaseUrl, {
+        expectedEngine: validated.data.databaseEngine,
+      });
       if (!ssrfCheck.safe) {
         return NextResponse.json(
           { success: false, error: ssrfCheck.error || "Restricted database destination." },
@@ -217,7 +228,7 @@ export async function DELETE(
     }
 
     // Project-scoped authorization: Requires admin or owner role to delete project and cloud storage dumps
-    const auth = await authorizeProject(id, "admin");
+    const auth = await authorizeProject(id, "admin", req);
     if (!auth.authorized) {
       return auth.response;
     }

@@ -238,6 +238,20 @@ export function detectDatabaseEngine(
   return "unknown";
 }
 
+function normalizeDatabaseEngine(engine: string): string {
+  switch (engine.trim().toLowerCase()) {
+    case "postgresql":
+    case "neon":
+    case "supabase":
+    case "timescaledb":
+      return "postgres";
+    case "mysqlx":
+      return "mysql";
+    default:
+      return engine.trim().toLowerCase();
+  }
+}
+
 /**
  * Validates a database connection URL (PostgreSQL, MySQL, MongoDB) against SSRF and unauthorized network destinations.
  */
@@ -260,10 +274,14 @@ export async function validateSafeDatabaseUrl(
       };
     }
 
-    if (options?.expectedEngine && options.expectedEngine !== engine) {
+    const selectedEngine = options?.expectedEngine;
+    const expectedEngine = selectedEngine
+      ? normalizeDatabaseEngine(selectedEngine)
+      : undefined;
+    if (expectedEngine && expectedEngine !== engine) {
       return {
         safe: false,
-        error: `Protocol mismatch: selected engine is "${options.expectedEngine}" but URL scheme matches "${engine}".`,
+        error: `Protocol mismatch: selected engine is "${selectedEngine}" but URL scheme matches "${engine}".`,
       };
     }
 
