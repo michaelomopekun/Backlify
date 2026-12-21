@@ -190,8 +190,9 @@ npx backlify run -- npm run db:migrate
 ### How it works:
 
 ```
-[1/2] Creating pre-migration safety checkpoint (guard_pre_mig_179328)...
-      ✔ Pre-migration snapshot enqueued: cp_01HQ8A79B1...
+[1/2] Creating pre-migration safety checkpoint...
+      ✔ Pre-migration backup queued: cp_01HQ8A79B1...
+      ✔ Pre-migration snapshot completed: cp_01HQ8A79B1
 [2/2] Executing: npx prisma migrate deploy
       ------------------------------------------------------------
       Applying migration `20261029140000_add_vault_keys`...
@@ -200,13 +201,13 @@ npx backlify run -- npm run db:migrate
 ✔ Command executed successfully (exit code: 0)
 ```
 
-If your migration throws an error or aborts mid-transaction, you have an uncorrupted snapshot ready for immediate 1-click rollback:
+The migration starts only after the backup completes. If checkpoint creation fails or times out, the migration is not run. If your migration throws an error or aborts mid-transaction, you have a completed snapshot ready for rollback:
 
 ```bash
 npx backlify restore cp_01HQ8A79B1 --yes
 ```
 
-To bypass checkpoint creation in CI test runs:
+To explicitly bypass checkpoint creation (for example, in CI test runs):
 ```bash
 npx backlify run --skip-checkpoint -- npx prisma migrate deploy
 ```

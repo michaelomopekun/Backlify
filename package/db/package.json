@@ -1,6 +1,7 @@
 {
   "name": "db",
   "version": "1.0.0",
+  "type": "module",
   "description": "Database package with Drizzle ORM",
   "main": "index.ts",
   "scripts": {

@@ -3,15 +3,54 @@ import { createServer } from "node:http";
 import assert from "node:assert/strict";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { loadDatabasePackage } from "../src/client/db-loader.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const cliEntry = path.resolve(__dirname, "../bin/backlify.ts");
 const testToken = "bk_live_test_secret_token_123";
-const authServer = createServer((request, response) => {
+let failBackupRequests = false;
+const authServer = createServer(async (request, response) => {
   response.setHeader("Content-Type", "application/json");
   if (request.url === "/api/auth/me" && request.headers.authorization === `Bearer ${testToken}`) {
     response.writeHead(200);
-    response.end(JSON.stringify({ email: "cli-test@backlify.dev", orgs: [] }));
+    response.end(JSON.stringify({
+      email: "cli-test@backlify.dev",
+      orgs: [{ id: "org_test", name: "CLI Test Org" }],
+    }));
+    return;
+  }
+  if (request.url === "/api/projects" && request.method === "POST") {
+    const body = await new Promise<string>((resolve) => {
+      let value = "";
+      request.on("data", (chunk) => { value += chunk; });
+      request.on("end", () => resolve(value));
+    });
+    if (request.headers.authorization !== `Bearer ${testToken}` || JSON.parse(body).orgId !== "org_test") {
+      response.writeHead(400);
+      response.end(JSON.stringify({ error: "Organization ID is required" }));
+      return;
+    }
+    response.writeHead(201);
+    response.end(JSON.stringify({
+      project: { id: "proj_test_created", name: "test-suite-db", databaseEngine: "postgres" },
+    }));
+    return;
+  }
+  if (request.url === "/api/backups" && request.method === "POST") {
+    if (failBackupRequests) {
+      response.writeHead(500);
+      response.end(JSON.stringify({ error: "simulated backup failure" }));
+      return;
+    }
+    response.writeHead(201);
+    response.end(JSON.stringify({ jobId: "job_test_checkpoint", status: "queued" }));
+    return;
+  }
+  if (request.url === "/api/backups/job_test_checkpoint" && request.method === "GET") {
+    response.writeHead(200);
+    response.end(JSON.stringify({
+      job: { id: "job_test_checkpoint", status: "completed" },
+    }));
     return;
   }
   response.writeHead(request.url === "/api/auth/me" ? 401 : 404);
@@ -49,6 +88,11 @@ async function runCli(args: string[], options: { expectFail?: boolean } = {}) {
 
 async function runAllTests() {
   console.log("🧪 Starting Backlify CLI Integration Test Suite...\n");
+  const dbPackage = await loadDatabasePackage();
+  assert.equal(typeof dbPackage.ProjectRepository, "function");
+  assert.equal(typeof dbPackage.BackupRepository, "function");
+  console.log("✔ Database workspace package loads through the CLI\n");
+
   await new Promise<void>((resolve, reject) => {
     authServer.once("error", reject);
     authServer.listen(0, "127.0.0.1", resolve);
@@ -150,35 +194,49 @@ async function runAllTests() {
 
   // 12. Guarded run (success case)
   console.log("▶ Test 12: backlify run -- <cmd> (success scenario)");
-  const runSuccessRes = await runCli(["run", "--skip-checkpoint", "--", "node", "-e", "console.log('Migration OK');"]);
+  const runSuccessRes = await runCli(["run", "--", "node", "-e", "console.log('Migration OK');"]);
   assert.equal(runSuccessRes.exitCode, 0);
+  assert.match(runSuccessRes.cleanStdout, /Pre-migration snapshot completed/);
   assert.match(runSuccessRes.cleanStdout, /Migration OK/);
   assert.match(runSuccessRes.cleanStdout, /Migration completed successfully/);
-  console.log("  ✔ run executes child process cleanly\n");
+  console.log("  ✔ run waits for a completed checkpoint before executing the migration\n");
 
-  // 13. Guarded run (failure & rollback suggestion)
-  console.log("▶ Test 13: backlify run -- <cmd> (failure scenario)");
+  // 13. Guarded run blocks migration when checkpoint creation fails
+  console.log("▶ Test 13: backlify run blocks migration when checkpoint creation fails");
+  failBackupRequests = true;
+  const checkpointFailRes = await runCli(
+    ["run", "--", "node", "-e", "console.log('MIGRATION_SHOULD_NOT_RUN');"],
+    { expectFail: true },
+  );
+  failBackupRequests = false;
+  assert.notEqual(checkpointFailRes.exitCode, 0);
+  assert.match(checkpointFailRes.cleanStdout, /Migration was not started/);
+  assert.doesNotMatch(checkpointFailRes.cleanStdout, /MIGRATION_SHOULD_NOT_RUN/);
+  console.log("  ✔ failed checkpoint prevents the migration from running\n");
+
+  // 14. Guarded run (failure & rollback suggestion)
+  console.log("▶ Test 14: backlify run -- <cmd> (failure scenario)");
   const runFailRes = await runCli(["run", "--skip-checkpoint", "--", "node", "-e", "process.exit(2);"], { expectFail: true });
   assert.equal(runFailRes.exitCode, 2);
   assert.match(runFailRes.cleanStdout, /Migration command failed with exit code 2/);
   console.log("  ✔ run handles child failure and preserves exit code\n");
 
-  // 14. Unlink project
-  console.log("▶ Test 14: backlify unlink");
+  // 15. Unlink project
+  console.log("▶ Test 15: backlify unlink");
   const unlinkRes = await runCli(["unlink"]);
   assert.equal(unlinkRes.exitCode, 0);
   assert.match(unlinkRes.cleanStdout, /Unlinked project from this directory/);
   console.log("  ✔ unlink removes local project binding\n");
 
-  // 15. Logout
-  console.log("▶ Test 15: backlify logout");
+  // 16. Logout
+  console.log("▶ Test 16: backlify logout");
   const logoutRes = await runCli(["logout"]);
   assert.equal(logoutRes.exitCode, 0);
   assert.match(logoutRes.cleanStdout, /Logged out successfully/);
   console.log("  ✔ logout clears global credentials\n");
 
   console.log("═══════════════════════════════════════════════════════");
-  console.log("🎉 ALL 15 BACKLIFY CLI INTEGRATION TESTS PASSED!");
+  console.log("🎉 ALL 17 BACKLIFY CLI INTEGRATION TESTS PASSED!");
   console.log("═══════════════════════════════════════════════════════\n");
 }
 

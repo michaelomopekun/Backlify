@@ -38,13 +38,29 @@ export async function runCommand(args: string[], options: { projectId?: string; 
 
     try {
       const job = await client.createBackup(projectId, label);
-      snapshotId = job.jobId;
-      logger.success(
-        `Pre-migration snapshot enqueued: ${pc.cyan(snapshotId)}`
-      );
+      logger.info(`Pre-migration backup queued: ${pc.cyan(job.jobId)}`);
+
+      const deadline = Date.now() + 120_000;
+      while (Date.now() < deadline) {
+        const status = await client.getJobStatus(job.jobId);
+        if (status.status === "completed" || status.status === "success") {
+          snapshotId = job.jobId;
+          break;
+        }
+        if (status.status === "failed" || status.status === "error") {
+          throw new Error(status.message || "Backup job failed.");
+        }
+        await new Promise((resolve) => setTimeout(resolve, 2_000));
+      }
+
+      if (!snapshotId) {
+        throw new Error("Timed out waiting for the pre-migration backup to complete.");
+      }
+      logger.success(`Pre-migration snapshot completed: ${pc.cyan(snapshotId)}`);
     } catch (err: any) {
-      logger.warn(`Could not save pre-migration snapshot: ${err.message}`);
-      logger.warn("Proceeding with command execution without snapshot protection...\n");
+      logger.error(`Could not complete pre-migration backup: ${err.message}`);
+      logger.error("Migration was not started. Fix the backup issue or explicitly use --skip-checkpoint.");
+      process.exit(1);
     }
   } else {
     logger.info("Skipping safety checkpoint (--skip-checkpoint set)");
