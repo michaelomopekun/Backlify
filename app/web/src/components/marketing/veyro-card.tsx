@@ -739,7 +739,7 @@ export function BacklifyStarterCard({
       {/* ── Price: $0 // FOREVER ── */}
       <div className="flex items-baseline gap-3 mb-7 relative z-10">
         <span className="font-sans text-[48px] font-medium tracking-[-0.03em] text-[#f1f5f9] leading-none">
-          $0
+          ₦0
         </span>
         <span className="font-mono text-[11px] text-[#b45309] tracking-wider uppercase font-medium">
           // FOREVER
