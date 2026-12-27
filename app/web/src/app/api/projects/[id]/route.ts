@@ -181,7 +181,7 @@ export async function PATCH(
         return NextResponse.json(
           {
             success: false,
-            error: "Free plan retention is limited to 7 backups. Upgrade to Pro for up to 90 days retention.",
+            error: "Free plan retention is limited to 7 backups. Upgrade to Pro for up to 30 days retention.",
           },
           { status: 403 }
         );

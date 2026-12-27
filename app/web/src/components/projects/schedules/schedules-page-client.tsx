@@ -606,7 +606,7 @@ function CronEditorDrawer({
             <input
               type="range"
               min={1}
-              max={isPro ? 90 : 7}
+              max={isPro ? 30 : 7}
               value={retention}
               onChange={(e) => setRetention(Number(e.target.value))}
               className="w-full h-1 appearance-none bg-muted/60 rounded-full accent-primary cursor-pointer"
@@ -614,11 +614,11 @@ function CronEditorDrawer({
             <div className="flex justify-between text-[11px] text-muted-foreground">
               <span>1d</span>
               <span>{isPro ? "30d" : "4d"}</span>
-              <span>{isPro ? "90d" : "7d (Free)"}</span>
+              <span>{isPro ? "30d" : "7d (Free)"}</span>
             </div>
             {!isPro && (
               <p className="text-[11px] text-muted-foreground">
-                Free plan keeps up to 7 daily snapshots. Upgrade to Pro for 30–90 days retention.
+                Free plan keeps up to 7 daily snapshots. Upgrade to Pro for 30 days retention.
               </p>
             )}
           </div>

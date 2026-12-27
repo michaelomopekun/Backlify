@@ -206,7 +206,7 @@ function ExpiryEditor({
   const options: Array<{ value: ExpiryChoice; label: string; locked?: boolean }> = [
     { value: "7d", label: "7 days" },
     { value: "30d", label: "30 days" },
-    { value: "90d", label: "90 days" },
+    // { value: "90d", label: "90 days" },
     { value: "never", label: "Never", locked: !isPro },
   ];
 

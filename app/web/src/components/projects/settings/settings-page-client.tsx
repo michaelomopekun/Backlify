@@ -1129,7 +1129,7 @@ export function SettingsPageClient({ projectId, project }: ProjectSettingsProps)
             <input
               type="range"
               min={1}
-              max={90}
+              max={30}
               value={retentionDays}
               onChange={(e) => setRetentionDays(Number(e.target.value))}
               className="w-full h-1.5 bg-[#1c1c1c] rounded-lg appearance-none cursor-pointer accent-white"

@@ -217,7 +217,7 @@ export async function updateRetention(projectId: string, retentionCount: number)
       : null;
     if (!billingContext?.isPro && retentionCount > 7) {
       return {
-        error: "Free plan retention is limited to 7 backups. Upgrade to Pro for up to 90 days retention.",
+        error: "Free plan retention is limited to 7 backups. Upgrade to Pro for up to 30 days retention.",
       };
     }
 
