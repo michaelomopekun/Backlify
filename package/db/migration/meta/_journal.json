@@ -92,6 +92,13 @@
       "when": 1797664216084,
       "tag": "0012_wide_miss_america",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "5",
+      "when": 1798477690871,
+      "tag": "0013_sparkling_ironclad",
+      "breakpoints": true
     }
   ]
 }

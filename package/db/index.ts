@@ -9,6 +9,8 @@ export * from './schema/organization';
 export * from './schema/backup-job';
 
 export * from './schema/backup-file';
+export * from './schema/backup-object-deletion-task';
+export * from './schema/deleted-job-metadata';
 
 export * from './schema/restore-job';
 
@@ -30,4 +32,5 @@ export * from './repo/schedule/schedule.repo';
 export * from './repo/organization/organization.repo';
 export * from './repo/user/user.repo';
 export * from './repo/api-key/api-key.repo';
+export * from './repo/deletion/deletion.repo';
 

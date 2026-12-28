@@ -1,6 +1,7 @@
 import { BackupRepository } from "db";
  
 import { logger } from "shared/config/logger";
+import { DeletionCleanupService } from "../backup/service/deletion-cleanup.service";
  
  
  
@@ -11,6 +12,9 @@ export class RecoveryLoader {
     private checkIntervalMs = 60 * 60 * 1000; // 1 hour
  
     private stalledThresholdMs = 2 * 60 * 60 * 1000; // 2 hours
+    private deletionCleanupService = new DeletionCleanupService();
+    private deletionCleanupIntervalId?: NodeJS.Timeout;
+    private deletionCleanupIntervalMs = 5 * 60 * 1000;
  
  
     public start() {
@@ -28,6 +32,15 @@ export class RecoveryLoader {
         // Run immediately on startup
  
         this.checkStalledJobs().catch(err => logger.error({ error: err }, "Initial stalled jobs check failed"));
+        this.deletionCleanupService.processDueWork().catch(err =>
+            logger.error({ error: err }, "Initial deletion cleanup check failed")
+        );
+
+        this.deletionCleanupIntervalId = setInterval(() => {
+            this.deletionCleanupService.processDueWork().catch(err =>
+                logger.error({ error: err }, "Periodic deletion cleanup check failed")
+            );
+        }, this.deletionCleanupIntervalMs);
  
  
         // Then run periodically
@@ -51,6 +64,11 @@ export class RecoveryLoader {
  
             logger.info("Stopped recovery loader");
  
+        }
+
+        if (this.deletionCleanupIntervalId) {
+            clearInterval(this.deletionCleanupIntervalId);
+            this.deletionCleanupIntervalId = undefined;
         }
  
     }
