@@ -557,7 +557,7 @@ export function OrgSettingsClient({
           <div>
             <div className="text-xs font-medium text-white">Delete this organization</div>
             <div className="text-[11px] text-muted-foreground mt-0.5 max-w-md">
-              Permanently removes this organization, all attached projects, backup archives, and verification logs.
+              Removes this organization and its projects. Backup files are queued for deletion and retried until removal is confirmed.
               This action cannot be undone.
             </div>
           </div>

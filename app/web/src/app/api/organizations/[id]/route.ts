@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { OrganizationRepository, ProjectRepository, BackupRepository } from "db";
+import { DeletionRepository, OrganizationRepository, ProjectRepository, BackupRepository, ScheduleRepository } from "db";
 import { logger } from "shared/config/logger";
 import { authorizeOrg } from "@/lib/auth-guard";
+import { RETENTION_CONFIG } from "shared/config/retention";
+import { backupQueue } from "@/lib/queues";
 
 export const dynamic = "force-dynamic";
 
@@ -133,11 +135,37 @@ export async function DELETE(
       return auth.response;
     }
 
-    const deleted = await OrganizationRepository.deleteOrganization(id);
+    const projects = await ProjectRepository.getProjectsByOrgIds([id]);
+    for (const project of projects) {
+      const schedules = await ScheduleRepository.getSchedulesByProjectId(project.id);
+      for (const schedule of schedules) {
+        try {
+          await backupQueue.removeRepeatable(
+            "scheduled-backup",
+            { pattern: schedule.cronExpression, tz: schedule.timezone },
+            `schedule-${schedule.id}`,
+          );
+        } catch (queueError) {
+          logger.error(
+            { scheduleId: schedule.id, error: queueError },
+            "Could not remove repeatable schedule during organization deletion",
+          );
+          return NextResponse.json(
+            { success: false, error: "Could not safely remove organization schedules. Try again before deleting the organization." },
+            { status: 503 },
+          );
+        }
+      }
+    }
+
+    const deleted = await DeletionRepository.deleteOrganization(id);
+    if (!deleted) {
+      return NextResponse.json({ success: false, error: "Organization not found." }, { status: 404 });
+    }
 
     return NextResponse.json({
       success: true,
-      message: `Organization "${deleted.name}" and all associated projects deleted successfully.`,
+      message: `Organization "${deleted.name}" was deleted. Its backup files have been queued for deletion and may take up to ${RETENTION_CONFIG.objectDeletionDeadlineDays} days to remove.`,
     });
   } catch (error) {
     logger.error({ error }, "Error deleting organization");
