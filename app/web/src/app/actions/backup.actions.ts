@@ -3,10 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { v4 as uuidv4 } from "uuid";
 
-import { BackupRepository, OrganizationRepository, ProjectRepository, ScheduleRepository, BackupFileRepository } from "db";
+import { BackupRepository, DeletionRepository, OrganizationRepository, ProjectRepository, ScheduleRepository } from "db";
 import { BACKUP_JOB_STATUS } from "shared/constants/backupJobStatus";
 import type { BackupJobStatusType } from "shared/constants/backupJobStatus";
-import { getOrganizationMaxProjects, getOrganizationStorageLimitBytes, isCronAllowedForPlan, StorageService } from "shared";
+import { getOrganizationMaxProjects, getOrganizationMaxRetentionLimit, getOrganizationStorageLimitBytes, isCronAllowedForPlan } from "shared";
 import { validateSafeDatabaseUrl } from "shared/config/security";
 import { getCurrentUser } from "@/lib/current-user";
 import { getUserOrgRole, hasMinRole } from "@/lib/auth-guard";
@@ -195,11 +195,11 @@ export async function createProject(formData: FormData) {
   }
 }
 
-export async function updateRetention(projectId: string, retentionCount: number) {
+export async function updateRetention(projectId: string, retentionValue: number) {
   const user = await getCurrentUser();
   if (!user) return { error: "Authentication required." };
 
-  if (!Number.isInteger(retentionCount) || retentionCount < 1) {
+  if (!Number.isInteger(retentionValue) || retentionValue < 1) {
     return { error: "Keep at least one backup." };
   }
 
@@ -215,13 +215,14 @@ export async function updateRetention(projectId: string, retentionCount: number)
     const billingContext = project.orgId
       ? await OrganizationRepository.getBillingContextForOrganization(project.orgId)
       : null;
-    if (!billingContext?.isPro && retentionCount > 7) {
+    const maxRetentionValue = getOrganizationMaxRetentionLimit(billingContext?.subscription);
+    if (retentionValue > maxRetentionValue) {
       return {
-        error: "Free plan retention is limited to 7 backups. Upgrade to Pro for up to 30 days retention.",
+        error: `Your plan supports a maximum retention setting of ${maxRetentionValue}.`,
       };
     }
 
-    await ProjectRepository.updateProject(projectId, { retentionCount });
+    await ProjectRepository.updateProject(projectId, { retentionValue });
     revalidatePath(`/dashboard/project/${projectId}`);
     return { success: true };
   } catch (error) {
@@ -253,19 +254,9 @@ export async function deleteSnapshot(backupJobId: string) {
       return { error: "Forbidden: Only organization admins and owners can delete snapshots." };
     }
 
-    // Attempt cloud storage file deletion if file exists
-    try {
-      const file = await BackupFileRepository.getBackupFileByJobId(backupJobId);
-      if (file && file.filePath) {
-        const storageService = new StorageService();
-        await storageService.deleteFile(file.filePath);
-      }
-    } catch (storageErr) {
-      console.warn("Storage deletion skipped or failed for snapshot:", backupJobId, storageErr);
-    }
-
-    // Delete backup job record (cascades to backupFiles & restoreJobs in database)
-    await BackupRepository.deleteBackupJob(backupJobId);
+    // Queue the exact storage object and preserve redacted metadata transactionally.
+    const deletedJob = await DeletionRepository.deleteBackupJob(backupJobId);
+    if (!deletedJob) return { error: "Snapshot not found or already deleted." };
 
     revalidatePath(`/dashboard/project/${job.projectId}/backups`);
     revalidatePath(`/dashboard/project/${job.projectId}`);

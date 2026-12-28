@@ -59,7 +59,6 @@ export default async function SchedulesPage({
       cron: s.cronExpression,
       frequency,
       timezone: s.timezone || "UTC",
-      retentionDays: 14,
       targetDb: "Primary Database",
       status: (s.isActive ? "active" : "paused") as "active" | "paused" | "failing",
       lastRun: s.lastRunAt ? new Date(s.lastRunAt).toLocaleTimeString() : undefined,

@@ -60,7 +60,6 @@ interface Schedule {
   nextRunLabel: string;
   lastRunLabel: string;
   lastRunOk: boolean;
-  retentionDays: number;
   avgDurationSec: number;
   totalRuns: number;
 }
@@ -367,11 +366,6 @@ function ScheduleCard({
           </div>
 
           <div className="space-y-1">
-            <p className="text-xs font-medium text-muted-foreground">Retention</p>
-            <p className="text-xs sm:text-[13px] text-muted-foreground">Keep last {schedule.retentionDays}d</p>
-          </div>
-
-          <div className="space-y-1">
             <p className="text-xs font-medium text-muted-foreground">Avg Duration</p>
             <p className="text-xs sm:text-[13px] text-muted-foreground">{fmtDuration(schedule.avgDurationSec)}</p>
           </div>
@@ -427,7 +421,6 @@ function CronEditorDrawer({
   const [preset, setPreset] = useState<FrequencyPreset>("daily");
   const [cronStr, setCronStr] = useState(editing?.cron ?? "0 14 * * *");
   const [readable, setReadable] = useState(editing?.humanReadable ?? "Every day at 14:00 UTC");
-  const [retention, setRetention] = useState(editing?.retentionDays ?? (isPro ? 14 : 7));
   const [saved, setSaved] = useState(false);
 
   // Sync when editing changes
@@ -436,12 +429,10 @@ function CronEditorDrawer({
       setName(editing.name);
       setCronStr(editing.cron);
       setReadable(editing.humanReadable);
-      setRetention(editing.retentionDays);
     } else {
       setName("");
       setCronStr("0 14 * * *");
       setReadable("Every day at 14:00 UTC");
-      setRetention(7);
       setPreset("daily");
     }
     setSaved(false);
@@ -456,7 +447,7 @@ function CronEditorDrawer({
   }
 
   function handleSave() {
-    onSave({ name, cron: cronStr, humanReadable: readable, retentionDays: retention });
+    onSave({ name, cron: cronStr, humanReadable: readable });
     setSaved(true);
     setTimeout(() => {
       setSaved(false);
@@ -592,37 +583,6 @@ function CronEditorDrawer({
             </div>
           </div>
 
-          {/* Retention policy */}
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <Label className="text-xs font-medium text-foreground">
-                Retention Policy
-              </Label>
-              <span className="text-xs text-foreground font-medium">
-                Keep last <span className="text-foreground font-semibold">{retention}</span> days
-                {!isPro && <span className="text-amber-400 text-[10px] ml-1.5 font-normal">(Free: max 7d)</span>}
-              </span>
-            </div>
-            <input
-              type="range"
-              min={1}
-              max={isPro ? 30 : 7}
-              value={retention}
-              onChange={(e) => setRetention(Number(e.target.value))}
-              className="w-full h-1 appearance-none bg-muted/60 rounded-full accent-primary cursor-pointer"
-            />
-            <div className="flex justify-between text-[11px] text-muted-foreground">
-              <span>1d</span>
-              <span>{isPro ? "30d" : "4d"}</span>
-              <span>{isPro ? "30d" : "7d (Free)"}</span>
-            </div>
-            {!isPro && (
-              <p className="text-[11px] text-muted-foreground">
-                Free plan keeps up to 7 daily snapshots. Upgrade to Pro for 30 days retention.
-              </p>
-            )}
-          </div>
-
           {/* Target DB info */}
           <div className="rounded-xl border border-border/60 bg-muted/20 p-4 space-y-2">
             <p className="text-xs font-medium text-muted-foreground">Target Database</p>
@@ -702,7 +662,6 @@ export function SchedulesPageClient({
         nextRunLabel: s.nextRunRel || "in ~3h",
         lastRunLabel: s.lastRun || "Never",
         lastRunOk: s.lastRunStatus === "success",
-        retentionDays: s.retentionDays || (isPro ? 14 : 7),
         avgDurationSec: 72,
         totalRuns: 42,
       }));
@@ -788,7 +747,6 @@ export function SchedulesPageClient({
         nextRunLabel: "in 2h",
         lastRunLabel: "Never",
         lastRunOk: true,
-        retentionDays: data.retentionDays ?? (isPro ? 14 : 7),
         avgDurationSec: 0,
         totalRuns: 0,
       };

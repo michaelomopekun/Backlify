@@ -46,6 +46,11 @@ import {
 
 interface ProjectSettingsProps {
   projectId: string;
+  isPro: boolean;
+  maxRetentionValue: number;
+  retentionMode: "calendar_days" | "snapshot_count";
+  weeklyRollupWeeks: number;
+  monthlyRollupMonths: number;
   project?: {
     id: string;
     name: string;
@@ -60,7 +65,7 @@ interface ProjectSettingsProps {
     vaultAccessKeyId?: string | null;
     vaultSecretKey?: string | null;
     kmsKeyArn?: string | null;
-    retentionCount?: number | null;
+    retentionValue?: number | null;
     keepWeekly?: boolean | null;
     keepMonthly?: boolean | null;
     webhookUrl?: string | null;
@@ -91,7 +96,15 @@ const ENGINE_CONFIG: Record<string, { name: string; tag: string; placeholder: st
   },
 };
 
-export function SettingsPageClient({ projectId, project }: ProjectSettingsProps) {
+export function SettingsPageClient({
+  projectId,
+  project,
+  isPro,
+  maxRetentionValue,
+  retentionMode,
+  weeklyRollupWeeks,
+  monthlyRollupMonths,
+}: ProjectSettingsProps) {
   // Active section for in-page navigation rail
   const [activeSection, setActiveSection] = useState("general");
   const [projectName, setProjectName] = useState(project?.name ?? "");
@@ -155,10 +168,13 @@ export function SettingsPageClient({ projectId, project }: ProjectSettingsProps)
   const [vaultSaveError, setVaultSaveError] = useState<string | null>(null);
 
   // Retention
-  const [retentionDays, setRetentionDays] = useState(project?.retentionCount ?? 7);
-  const [keepWeekly, setKeepWeekly] = useState(project?.keepWeekly ?? true);
-  const [keepMonthly, setKeepMonthly] = useState(project?.keepMonthly ?? true);
+  const [retentionValue, setRetentionValue] = useState(
+    Math.min(project?.retentionValue ?? 7, maxRetentionValue),
+  );
+  const [keepWeekly, setKeepWeekly] = useState(isPro && (project?.keepWeekly ?? true));
+  const [keepMonthly, setKeepMonthly] = useState(isPro && (project?.keepMonthly ?? true));
   const [savedRetention, setSavedRetention] = useState(false);
+  const [retentionError, setRetentionError] = useState<string | null>(null);
 
   // Notifications
   const [webhookUrl, setWebhookUrl] = useState(project?.webhookUrl ?? "");
@@ -185,15 +201,17 @@ export function SettingsPageClient({ projectId, project }: ProjectSettingsProps)
       if (project.vaultAccessKeyId !== undefined && project.vaultAccessKeyId !== null) setVaultAccessKeyId(project.vaultAccessKeyId);
       if (project.vaultSecretKey !== undefined && project.vaultSecretKey !== null) setVaultSecretKey(project.vaultSecretKey);
       if (project.kmsKeyArn !== undefined && project.kmsKeyArn !== null) setKmsKeyArn(project.kmsKeyArn);
-      if (project.retentionCount != null) setRetentionDays(project.retentionCount);
-      if (project.keepWeekly != null) setKeepWeekly(project.keepWeekly);
-      if (project.keepMonthly != null) setKeepMonthly(project.keepMonthly);
+      if (project.retentionValue != null) {
+        setRetentionValue(Math.min(project.retentionValue, maxRetentionValue));
+      }
+      if (project.keepWeekly != null) setKeepWeekly(isPro && project.keepWeekly);
+      if (project.keepMonthly != null) setKeepMonthly(isPro && project.keepMonthly);
       if (project.webhookUrl !== undefined && project.webhookUrl !== null) setWebhookUrl(project.webhookUrl);
       if (project.notifyOnFailure != null) setNotifyOnFailure(project.notifyOnFailure);
       if (project.notifyOnDrill != null) setNotifyOnDrill(project.notifyOnDrill);
       if (project.notifyOnStorage != null) setNotifyOnStorage(project.notifyOnStorage);
     }
-  }, [project]);
+  }, [project, isPro, maxRetentionValue]);
 
   // Danger Zone
   const router = useRouter();
@@ -335,22 +353,25 @@ export function SettingsPageClient({ projectId, project }: ProjectSettingsProps)
   };
 
   const handleSaveRetention = async () => {
+    setRetentionError(null);
     try {
       const res = await fetch(`/api/projects/${projectId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          retentionCount: retentionDays,
+          retentionValue,
           keepWeekly,
           keepMonthly,
         }),
       });
-      if (res.ok) {
-        setSavedRetention(true);
-        setTimeout(() => setSavedRetention(false), 2000);
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Could not save the retention policy.");
       }
-    } catch (e) {
-      console.error(e);
+      setSavedRetention(true);
+      setTimeout(() => setSavedRetention(false), 2000);
+    } catch (error) {
+      setRetentionError(error instanceof Error ? error.message : "Could not save the retention policy.");
     }
   };
 
@@ -504,7 +525,8 @@ export function SettingsPageClient({ projectId, project }: ProjectSettingsProps)
         kmsKeyArn: kmsKeyArn || null,
       },
       retentionPolicy: {
-        days: retentionDays,
+        value: retentionValue,
+        mode: retentionMode,
         keepWeekly,
         keepMonthly,
       },
@@ -1105,33 +1127,35 @@ export function SettingsPageClient({ projectId, project }: ProjectSettingsProps)
         </CardFooter>
       </Card>
 
-      {/* ── Section 4: Automated FIFO Retention Policy ── */}
+      {/* ── Section 4: Backup Retention Policy ── */}
       <Card id="retention" className="scroll-mt-8 border-border/60 bg-card/60 py-0 gap-0 overflow-hidden shadow-xs">
         <CardHeader className="p-5 sm:p-6 border-b border-border/50">
           <CardTitle className="text-base font-semibold text-foreground flex items-center gap-2">
             <IconAdjustments className="size-4 text-muted-foreground" />
-            <span>Automated Snapshot Retention (FIFO)</span>
+            <span>Automated Backup Retention</span>
           </CardTitle>
           <CardDescription className="text-xs text-muted-foreground font-normal">
-            Automatically purge snapshots exceeding your retention threshold after successful verification
+            Apply your project retention policy after a successful backup.
           </CardDescription>
         </CardHeader>
 
         <CardContent className="p-5 sm:p-6 space-y-5">
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <Label className="text-xs text-muted-foreground">Snapshot Retention Window</Label>
+              <Label className="text-xs text-muted-foreground">
+                {retentionMode === "calendar_days" ? "Keep backups for" : "Keep recent snapshots"}
+              </Label>
               <span className="text-xs text-foreground font-semibold">
-                {retentionDays} Snapshots (FIFO)
+                {retentionValue} {retentionMode === "calendar_days" ? "days" : "snapshots"}
               </span>
             </div>
 
             <input
               type="range"
               min={1}
-              max={30}
-              value={retentionDays}
-              onChange={(e) => setRetentionDays(Number(e.target.value))}
+              max={maxRetentionValue}
+              value={retentionValue}
+              onChange={(e) => setRetentionValue(Number(e.target.value))}
               className="w-full h-1.5 bg-[#1c1c1c] rounded-lg appearance-none cursor-pointer accent-white"
             />
           </div>
@@ -1140,31 +1164,38 @@ export function SettingsPageClient({ projectId, project }: ProjectSettingsProps)
             <div className="flex items-center justify-between p-3.5 rounded-lg border border-border bg-[#080808]">
               <div className="space-y-0.5 pr-3">
                 <Label className="text-xs font-medium text-foreground block cursor-pointer">
-                  Keep Weekly Rollups
+                  Weekly rollups
                 </Label>
                 <p className="text-xs text-muted-foreground">
-                  Preserve 1 snapshot per week for 12 weeks
+                  {isPro
+                    ? `Preserve 1 snapshot per week for up to ${weeklyRollupWeeks} weeks`
+                    : "Pro feature"}
                 </p>
               </div>
-              <Switch checked={keepWeekly} onCheckedChange={setKeepWeekly} />
+              <Switch checked={keepWeekly} onCheckedChange={setKeepWeekly} disabled={!isPro} />
             </div>
 
             <div className="flex items-center justify-between p-3.5 rounded-lg border border-border bg-[#080808]">
               <div className="space-y-0.5 pr-3">
                 <Label className="text-xs font-medium text-foreground block cursor-pointer">
-                  Keep Monthly Archives
+                  Monthly archives
                 </Label>
                 <p className="text-xs text-muted-foreground">
-                  Preserve 1 snapshot per month for 1 year
+                  {isPro
+                    ? `Preserve 1 snapshot per month for up to ${monthlyRollupMonths} months`
+                    : "Pro feature"}
                 </p>
               </div>
-              <Switch checked={keepMonthly} onCheckedChange={setKeepMonthly} />
+              <Switch checked={keepMonthly} onCheckedChange={setKeepMonthly} disabled={!isPro} />
             </div>
           </div>
+          {retentionError && (
+            <p role="alert" className="text-xs text-destructive">{retentionError}</p>
+          )}
         </CardContent>
 
         <CardFooter className="px-5 sm:px-6 py-3.5 bg-muted/30 border-t border-border/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-muted-foreground font-normal">
-          <span>Old snapshots are deleted only after the newest snapshot is verified.</span>
+          <span>Older backup files are removed after a successful backup.</span>
           <Button
             size="sm"
             onClick={handleSaveRetention}
@@ -1390,7 +1421,9 @@ export function SettingsPageClient({ projectId, project }: ProjectSettingsProps)
           </div>
           <div className="flex items-center justify-between pt-2">
             <span className="text-muted-foreground">Retention Window</span>
-            <span className="font-medium text-foreground">{retentionDays ? `${retentionDays} Snapshots (FIFO)` : "—"}</span>
+            <span className="font-medium text-foreground">
+              {retentionValue} {retentionMode === "calendar_days" ? "days" : "snapshots"}
+            </span>
           </div>
           <div className="flex items-center justify-between pt-2">
             <span className="text-muted-foreground">Incident Alerts</span>

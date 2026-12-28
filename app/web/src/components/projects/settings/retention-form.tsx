@@ -16,9 +16,13 @@ import { updateRetention } from "@/app/actions/backup.actions";
 export function RetentionForm({
   projectId,
   initialValue,
+  maxValue = 365,
+  unit = "snapshots",
 }: {
   projectId: string;
   initialValue: number;
+  maxValue?: number;
+  unit?: "days" | "snapshots";
 }) {
   const [value, setValue] = useState(String(initialValue));
   const [message, setMessage] = useState<
@@ -41,7 +45,7 @@ export function RetentionForm({
       }
       setMessage({
         kind: "saved",
-        text: `Keeping the last ${parsed} ${parsed === 1 ? "backup" : "backups"}.`,
+        text: `Keeping backups for ${parsed} ${unit}.`,
       });
     });
   }
@@ -61,7 +65,7 @@ export function RetentionForm({
             name="retentionCount"
             type="number"
             min={1}
-            max={365}
+            max={maxValue}
             step={1}
             inputMode="numeric"
             value={value}
@@ -80,7 +84,7 @@ export function RetentionForm({
       </div>
 
       <p className="text-xs text-muted-foreground">
-        Older backups beyond this count are removed after a successful run.
+        Backups outside this retention setting are removed after a successful run.
       </p>
 
       {message && (

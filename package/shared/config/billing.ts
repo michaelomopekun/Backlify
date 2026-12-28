@@ -1,3 +1,5 @@
+import { RETENTION_CONFIG } from "./retention";
+
 /**
  * Backlify Billing & Monetization Constants and Helpers
  * One account subscription covers every organization the account owns.
@@ -28,7 +30,7 @@ export const BILLING_CONFIG = {
       STORAGE_LIMIT_LABEL: "50 MB",
       MAX_PROJECTS: 2,
       MAX_DAILY_BACKUPS: 1,
-      RETENTION_DAYS: 7,
+      RETENTION_LIMIT: RETENTION_CONFIG.freePlanLimit,
       CUSTOM_VAULT_ENABLED: false,
       MAX_MONTHLY_DRILLS: 1, // 1 manual drill per calendar month for Free
       AUTO_DRILL_ON_BACKUP: false,
@@ -38,7 +40,7 @@ export const BILLING_CONFIG = {
       STORAGE_LIMIT_LABEL: "50 GB",
       MAX_PROJECTS: 50,
       MAX_DAILY_BACKUPS: 24, // Hourly backups allowed
-      RETENTION_DAYS: 30,
+      RETENTION_LIMIT: RETENTION_CONFIG.proPlanLimit,
       CUSTOM_VAULT_ENABLED: true,
       MAX_MONTHLY_DRILLS: Infinity, // Unlimited manual drills
       AUTO_DRILL_ON_BACKUP: true, // Automatic verification drill on every successful backup
@@ -87,6 +89,12 @@ export function getOrganizationMaxProjects(org?: SubscriptionOwner | null): numb
   return isOrganizationPro(org)
     ? BILLING_CONFIG.QUOTAS.PRO.MAX_PROJECTS
     : BILLING_CONFIG.QUOTAS.FREE.MAX_PROJECTS;
+}
+
+export function getOrganizationMaxRetentionLimit(org?: SubscriptionOwner | null): number {
+  return isOrganizationPro(org)
+    ? BILLING_CONFIG.QUOTAS.PRO.RETENTION_LIMIT
+    : BILLING_CONFIG.QUOTAS.FREE.RETENTION_LIMIT;
 }
 
 /**
