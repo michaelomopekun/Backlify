@@ -30,7 +30,10 @@ export default async function OrgSettingsPage({ params, searchParams }: Props) {
 
   try {
     org = await OrganizationRepository.getOrganizationById(orgId);
-  } catch {}
+  } catch (error) {
+    console.error("Failed to load organization settings:", error);
+    throw error;
+  }
 
   if (!org) {
     redirect("/dashboard/org");
@@ -50,7 +53,10 @@ export default async function OrgSettingsPage({ params, searchParams }: Props) {
 
     const stats = await BackupRepository.getActiveStorageStatsForProjects(accountProjects.map((p) => p.id));
     totalStorageBytes = stats.totalBytes;
-  } catch {}
+  } catch (error) {
+    console.error("Failed to load organization usage:", error);
+    throw error;
+  }
 
   // Fetch team members
   let members: Awaited<ReturnType<typeof OrganizationRepository.getOrganizationMembers>> = [];
@@ -68,7 +74,10 @@ export default async function OrgSettingsPage({ params, searchParams }: Props) {
       });
       members = [owner];
     }
-  } catch {}
+  } catch (error) {
+    console.error("Failed to load organization members:", error);
+    throw error;
+  }
 
   return (
     <main className="flex-1 px-8 lg:px-12 py-8 max-w-[1400px] w-full">

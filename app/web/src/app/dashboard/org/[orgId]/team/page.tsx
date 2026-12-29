@@ -41,6 +41,7 @@ export default async function OrgTeamPage({ params }: Props) {
     }
   } catch (err) {
     console.error("Failed to fetch organization members:", err);
+    throw err;
   }
 
   const billingContext = await OrganizationRepository.getBillingAccountContext(org.userId);
