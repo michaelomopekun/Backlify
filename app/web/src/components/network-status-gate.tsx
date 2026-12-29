@@ -9,22 +9,30 @@ export function NetworkUnavailableScreen({
   onRetry,
   retryMessage,
   title = "Can't reach Backlify",
+  description,
+  watermark = "OFFLINE",
+  showHeader = true,
 }: {
   isChecking: boolean;
   onRetry: () => void;
   retryMessage?: string;
   title?: string;
+  description?: string;
+  watermark?: string;
+  showHeader?: boolean;
 }) {
   return (
     <main
       data-surface="product"
-      className="fixed inset-x-0 bottom-0 top-12 z-[100] overflow-hidden bg-background text-foreground"
+      className={`fixed inset-x-0 bottom-0 z-[100] overflow-hidden bg-background text-foreground ${
+        showHeader ? "top-12" : "top-0"
+      }`}
     >
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-[14%] select-none overflow-hidden bg-gradient-to-b from-foreground/[0.08] to-foreground/[0.01] bg-clip-text text-center font-mono text-[clamp(5rem,23vw,37.5rem)] font-normal leading-[1.45] text-transparent"
+        className="pointer-events-none absolute inset-x-0 top-[14%] select-none overflow-hidden bg-gradient-to-b from-foreground/[0.01] to-foreground/[0.0] bg-clip-text text-center font-mono text-[clamp(5rem,23vw,37.5rem)] font-normal leading-[1.45] text-transparent"
       >
-        OFFLINE
+        {watermark}
       </span>
 
       <section
@@ -37,6 +45,12 @@ export function NetworkUnavailableScreen({
         >
           {title}
         </h1>
+
+        {description && (
+          <p className="mt-3 max-w-lg text-sm leading-6 text-muted-foreground">
+            {description}
+          </p>
+        )}
 
         <Button
           type="button"
