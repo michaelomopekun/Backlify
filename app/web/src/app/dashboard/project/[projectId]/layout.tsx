@@ -1,4 +1,4 @@
-import { redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { ProjectRepository, OrganizationRepository, UserRepository } from "db";
 import { requireCurrentUser } from "@/lib/current-user";
 import { SidebarProvider, SidebarInset, SidebarTrigger } from "@/components/ui/sidebar";
@@ -34,10 +34,8 @@ export default async function ProjectLayout({ children, params }: Props) {
     throw err;
   }
 
-  // If the project doesn't exist in the database, redirect immediately.
-  // Never render a project dashboard shell for non-existent projects.
   if (!project) {
-    redirect("/dashboard/org");
+    notFound();
   }
 
   const orgId = project.orgId ?? "default-org";

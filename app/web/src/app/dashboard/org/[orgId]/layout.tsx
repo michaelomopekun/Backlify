@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { Boxes } from "lucide-react";
 import { IconSelector } from "@tabler/icons-react";
 import { OrganizationRepository } from "db";
@@ -29,7 +29,7 @@ export default async function OrgWorkspaceRootLayout({
   }
 
   if (!org) {
-    redirect("/dashboard/org");
+    notFound();
   }
 
   const orgName = org.name;
