@@ -17,6 +17,7 @@ export default async function AccountPreferencesPage() {
     dbUser = await UserRepository.getUserById(sessionUser.id);
   } catch (err) {
     console.error("Failed to fetch user by id:", err);
+    throw err;
   }
 
   const user = {

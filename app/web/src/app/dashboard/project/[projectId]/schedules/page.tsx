@@ -31,6 +31,7 @@ export default async function SchedulesPage({
     }
   } catch (err) {
     console.error("Failed to fetch schedules:", err);
+    throw err;
   }
 
   if (!project) {

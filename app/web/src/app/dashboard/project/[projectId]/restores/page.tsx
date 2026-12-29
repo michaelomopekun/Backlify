@@ -70,7 +70,10 @@ export default async function RestoresPage({
         startOfMonth
       );
     }
-  } catch {}
+  } catch (error) {
+    console.error("Failed to load project restores:", error);
+    throw error;
+  }
 
   if (!project) {
     redirect("/dashboard/org");

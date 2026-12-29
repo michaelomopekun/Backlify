@@ -29,7 +29,10 @@ export default async function OrgProjectsPage({ params }: Props) {
   let org: { id: string; name: string; slug: string; userId: string } | null = null;
   try {
     org = await OrganizationRepository.getOrganizationById(orgId);
-  } catch {}
+  } catch (error) {
+    console.error("Failed to load organization:", error);
+    throw error;
+  }
 
   // If the organization does not exist in the database, return to organizations list
   if (!org) {
@@ -49,7 +52,10 @@ export default async function OrgProjectsPage({ params }: Props) {
   let dbProjects: Array<{ id: string; orgId: string; name: string; databaseUrl: string; createdAt: Date }> = [];
   try {
     dbProjects = await ProjectRepository.getProjectsByOrgIds([orgId]);
-  } catch {}
+  } catch (error) {
+    console.error("Failed to load organization projects:", error);
+    throw error;
+  }
 
   const accountProjects = billingContext
     ? await ProjectRepository.getProjectsByOrgIds(billingContext.organizationIds)
@@ -62,13 +68,19 @@ export default async function OrgProjectsPage({ params }: Props) {
     const stats = await BackupRepository.getActiveStorageStatsForProjects(accountProjectIds);
     activeSnapshotsCount = stats.count;
     totalStorageBytes = stats.totalBytes;
-  } catch {}
+  } catch (error) {
+    console.error("Failed to load organization backup stats:", error);
+    throw error;
+  }
 
   let activeSchedulesCount = 0;
   try {
     const orgSchedules = await ScheduleRepository.getSchedulesByProjectIds(accountProjectIds);
     activeSchedulesCount = orgSchedules.filter((s) => s.isActive).length;
-  } catch {}
+  } catch (error) {
+    console.error("Failed to load organization schedules:", error);
+    throw error;
+  }
 
   const storagePercentage = Math.min(100, Math.round((totalStorageBytes / storageLimitBytes) * 100));
   const isNearStorageLimit = storagePercentage >= 80;

@@ -3,6 +3,14 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+@font-face {
+  font-family: "Pixeloid Mono";
+  src: url("/fonts/PixeloidMono.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
 @custom-variant dark (&:is(.dark *));
 
 /* ── Site Header 850px Collapse Utilities ── */
@@ -153,6 +161,7 @@
 
   --font-sans: 'Inter', sans-serif;
   --font-mono: var(--font-jetbrains-mono);
+  --font-pixeloid: "Pixeloid Mono", monospace;
   --font-serif: var(--font-instrument-serif);
 
   --radius-sm: 6px;

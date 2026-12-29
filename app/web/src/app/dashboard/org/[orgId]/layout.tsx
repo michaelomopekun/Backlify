@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { Boxes } from "lucide-react";
 import { IconSelector } from "@tabler/icons-react";
 import { OrganizationRepository } from "db";
@@ -23,10 +23,13 @@ export default async function OrgWorkspaceRootLayout({
   let org: { id: string; name: string; slug: string } | null = null;
   try {
     org = await OrganizationRepository.getOrganizationById(orgId);
-  } catch {}
+  } catch (error) {
+    console.error("Failed to load organization workspace:", error);
+    throw error;
+  }
 
   if (!org) {
-    redirect("/dashboard/org");
+    notFound();
   }
 
   const orgName = org.name;

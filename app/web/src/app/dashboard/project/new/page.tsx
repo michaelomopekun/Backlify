@@ -26,7 +26,10 @@ export default async function NewProjectPage({ searchParams }: Props) {
     if (userOrgs.length === 0) {
       userOrgs = await OrganizationRepository.getOrganizationsByUser(user.id);
     }
-  } catch {}
+  } catch (error) {
+    console.error("Failed to load organizations for new project:", error);
+    throw error;
+  }
 
   // If user has no organizations yet, redirect to create one first
   if (userOrgs.length === 0) {

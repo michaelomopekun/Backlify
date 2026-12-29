@@ -5,6 +5,7 @@ import { OrganizationRepository, ProjectRepository, UserRepository } from "db";
 import { requireCurrentUser } from "@/lib/current-user";
 import { OrgPickerHeader } from "@/components/layout/org-picker-header";
 import { EmptyState } from "@/components/shared/empty-state";
+import { OrganizationLoadError } from "@/components/org/organization-load-error";
 
 export const dynamic = "force-dynamic";
 
@@ -23,15 +24,26 @@ export default async function OrgSelectionPage() {
     createdAt: Date;
     updatedAt: Date;
   }> = [];
+  let organizationsUnavailable = false;
   try {
     orgs = await UserRepository.getUserOrganizations(user.id);
     if (orgs.length === 0) {
       // Fallback check directly on owner userId
       orgs = await OrganizationRepository.getOrganizationsByUser(user.id);
     }
-  } catch {
-    // DB not yet migrated or unavailable
+  } catch (error) {
+    console.error("Failed to load organizations for dashboard:", error);
+    organizationsUnavailable = true;
   }
+  if (organizationsUnavailable) {
+    return (
+      <div className="min-h-screen bg-background">
+        <OrgPickerHeader title="Organizations" />
+        <OrganizationLoadError />
+      </div>
+    );
+  }
+
   const billingByOwner = new Map<string, boolean>();
   const ownerIds = [...new Set(orgs.map((org) => org.userId))];
   await Promise.all(ownerIds.map(async (ownerId) => {
@@ -42,7 +54,10 @@ export default async function OrgSelectionPage() {
   let allProjects: Array<{ id: string; orgId: string }> = [];
   try {
     allProjects = await ProjectRepository.getAllProjects();
-  } catch {}
+  } catch (error) {
+    console.error("Failed to load organization projects:", error);
+    throw error;
+  }
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
