@@ -30,7 +30,7 @@ export function NetworkUnavailableScreen({
     >
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-[14%] select-none overflow-hidden bg-gradient-to-b from-foreground/[0.01] to-foreground/[0.0] bg-clip-text text-center font-mono text-[clamp(5rem,23vw,37.5rem)] font-normal leading-[1.45] text-transparent"
+        className="pointer-events-none absolute inset-x-0 top-[14%] select-none overflow-hidden bg-gradient-to-b from-foreground/[0.02] to-foreground/[0.0] bg-clip-text text-center font-pixeloid text-[clamp(5rem,23vw,37.5rem)] font-normal leading-[1.45] text-transparent"
       >
         {watermark}
       </span>
@@ -41,7 +41,7 @@ export function NetworkUnavailableScreen({
       >
         <h1
           id="connection-title"
-          className="font-mono text-[clamp(1rem,1.7vw,3rem)] font-normal leading-[1.45] text-foreground"
+          className="font-pixeloid text-[clamp(1rem,1.7vw,3rem)] font-normal leading-[1.45] text-foreground"
         >
           {title}
         </h1>
