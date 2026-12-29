@@ -23,7 +23,10 @@ export default async function OrgWorkspaceRootLayout({
   let org: { id: string; name: string; slug: string } | null = null;
   try {
     org = await OrganizationRepository.getOrganizationById(orgId);
-  } catch {}
+  } catch (error) {
+    console.error("Failed to load organization workspace:", error);
+    throw error;
+  }
 
   if (!org) {
     redirect("/dashboard/org");
