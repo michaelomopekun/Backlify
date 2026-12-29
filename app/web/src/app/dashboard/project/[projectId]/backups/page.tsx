@@ -47,6 +47,7 @@ export default async function BackupsPage({
     }
   } catch (err) {
     console.error("Failed to load project backups:", err);
+    throw err;
   }
 
   if (!project) {

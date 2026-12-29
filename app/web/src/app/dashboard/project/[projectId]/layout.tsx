@@ -31,6 +31,7 @@ export default async function ProjectLayout({ children, params }: Props) {
     project = await ProjectRepository.getProjectById(projectId);
   } catch (err) {
     console.error("Failed to load project:", err);
+    throw err;
   }
 
   // If the project doesn't exist in the database, redirect immediately.
@@ -43,7 +44,10 @@ export default async function ProjectLayout({ children, params }: Props) {
 
   try {
     org = await OrganizationRepository.getOrganizationById(orgId);
-  } catch {}
+  } catch (error) {
+    console.error("Failed to load project organization:", error);
+    throw error;
+  }
 
   const orgName = org?.name ?? "Organization";
   const projectName = project.name;
@@ -60,6 +64,7 @@ export default async function ProjectLayout({ children, params }: Props) {
     }
   } catch (err) {
     console.error("Failed to load user orgs for header:", err);
+    throw err;
   }
 
   if (org && !userOrgs.some((o) => o.id === org.id)) {
@@ -86,6 +91,7 @@ export default async function ProjectLayout({ children, params }: Props) {
     }));
   } catch (err) {
     console.error("Failed to load projects for switcher:", err);
+    throw err;
   }
 
   if (!allProjectsList.some((p) => p.id === project.id)) {

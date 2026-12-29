@@ -30,6 +30,7 @@ export default async function ProjectOverviewPage({ params }: Props) {
     }
   } catch (err) {
     console.error("Failed to load project overview data:", err);
+    throw err;
   }
 
   if (!project) {
