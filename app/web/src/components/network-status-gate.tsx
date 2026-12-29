@@ -57,7 +57,7 @@ export function NetworkUnavailableScreen({
           size="lg"
           disabled={isChecking}
           onClick={onRetry}
-          className="mt-7 h-8 min-w-32 gap-2 rounded-md border-2 border-primary/60 bg-primary px-8 text-xs font-semibold text-primary-foreground hover:bg-primary/90"
+          className="mt-7 h-8 min-w-32 gap-2 rounded-md border-2 border-primary/60 bg-primary px-4 text-xs font-semibold text-primary-foreground hover:bg-primary/90"
         >
           <IconRefresh
             aria-hidden="true"
