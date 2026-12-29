@@ -46,6 +46,7 @@ export async function loginCommand(options: { token?: string; url?: string }) {
       apiKey: token,
       apiUrl,
       userEmail: user.email,
+      defaultOrgId: user.orgs[0]?.id,
     });
 
     logger.success(`Successfully logged in as ${pc.cyan(user.email || "developer")}!`);

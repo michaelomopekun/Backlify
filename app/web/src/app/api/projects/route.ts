@@ -14,7 +14,16 @@ const CreateProjectInputSchema = z.object({
   orgId: z.string().min(1, "Organization ID is required"),
   name: z.string().min(1, "Name is required").max(255),
   databaseUrl: z.string().min(1, "Database URL is required"),
-  databaseEngine: z.enum(["postgres", "mysql", "mongodb"]).optional(),
+  databaseEngine: z.enum([
+    "postgres",
+    "postgresql",
+    "mysql",
+    "mysqlx",
+    "mongodb",
+    "supabase",
+    "neon",
+    "timescaledb",
+  ]).optional(),
 });
 
 export async function POST(req: NextRequest) {

@@ -524,7 +524,7 @@ export function BackupsPageClient({
       if (res?.error) {
         toast.error(res.error);
       } else {
-        toast.success("Snapshot and backup artifact deleted successfully.");
+        toast.success("Snapshot removed. Its backup file has been queued for deletion.");
         setSnapshotToDelete(null);
         fetchPage(page, pageSize, search, typeFilter, statusFilter, retentionFilter);
       }

@@ -1,16 +1,11 @@
 import { ProjectRepository, BackupRepository, BackupFileRepository } from "db";
- 
+import { OrganizationRepository } from "db";
 import { StorageService } from "shared/config/storage";
- 
 import { logger } from "shared/config/logger";
- 
- 
- 
-export class CleanupService {
+import { RETENTION_CONFIG, getRollupCutoff } from "shared/config/retention";
+import { getOrganizationMaxRetentionLimit } from "shared/config/billing";
 
-    constructor() {}
- 
- 
+export class CleanupService {
     /**
      * Computes an ISO week key (YYYY-Www) for a given date.
      */
@@ -33,9 +28,8 @@ export class CleanupService {
 
     /**
      * Enforces the project's tiered retention policy (GFS: Grandfather-Father-Son):
-     * 1. Primary FIFO window: preserves the newest `retentionCount` active snapshots.
-     * 2. Weekly rollups: preserves 1 snapshot per week for up to 12 weeks (if keepWeekly is true).
-     * 3. Monthly archives: preserves 1 snapshot per month for up to 1 year (if keepMonthly is true).
+     * The primary retention value is interpreted as days or snapshot count according
+     * to BACKUP_RETENTION_MODE. Pro accounts may additionally keep weekly/monthly rollups.
      * 
      * Older snapshots that do not qualify for any tier have their cloud storage files pruned,
      * while preserving the PostgreSQL database records for audit history and telemetry.
@@ -48,32 +42,44 @@ export class CleanupService {
                 return;
             }
 
-            const retentionCount = project.retentionCount ?? 7;
-            const keepWeekly = project.keepWeekly ?? true;
-            const keepMonthly = project.keepMonthly ?? true;
-
+            const billing = project.orgId
+                ? await OrganizationRepository.getBillingContextForOrganization(project.orgId)
+                : null;
+            const isPro = billing?.isPro ?? false;
+            const retentionLimit = getOrganizationMaxRetentionLimit({
+                plan: isPro ? "pro" : "free",
+            });
+            const retentionValue = Math.min(
+                project.retentionValue ?? retentionLimit,
+                retentionLimit,
+            );
+            const keepWeekly = isPro && (project.keepWeekly ?? true) && RETENTION_CONFIG.weeklyRollupWeeks > 0;
+            const keepMonthly = isPro && (project.keepMonthly ?? true) && RETENTION_CONFIG.monthlyRollupMonths > 0;
             const activeBackups = await BackupRepository.getActiveRetainedBackupsForProject(projectId);
-
-            if (activeBackups.length <= retentionCount) {
-                logger.info({ projectId, count: activeBackups.length, retentionCount }, "Retention policy satisfied, no cleanup needed");
-                return;
-            }
-
-            const now = Date.now();
+            const now = new Date();
             const protectedIds = new Set<string>();
 
-            // 1. Primary FIFO Window: Always protect the newest `retentionCount` snapshots
-            for (let i = 0; i < Math.min(retentionCount, activeBackups.length); i++) {
-                protectedIds.add(activeBackups[i].id);
+            if (RETENTION_CONFIG.mode === "snapshot_count") {
+                for (const backup of activeBackups.slice(0, retentionValue)) {
+                    protectedIds.add(backup.id);
+                }
+            } else {
+                const primaryCutoff = new Date(now.getTime() - retentionValue * 24 * 60 * 60 * 1000);
+                for (const backup of activeBackups) {
+                    if (new Date(backup.createdAt) >= primaryCutoff) {
+                        protectedIds.add(backup.id);
+                    }
+                }
             }
 
-            // 2. Weekly Rollups Window: Preserve 1 snapshot per calendar week for up to 12 weeks (84 days)
             if (keepWeekly) {
                 const weeklyMap = new Map<string, typeof activeBackups[0]>();
                 for (const b of activeBackups) {
                     const d = new Date(b.createdAt);
-                    const ageDays = (now - d.getTime()) / (1000 * 60 * 60 * 24);
-                    if (ageDays <= 84) {
+                    if (d >= getRollupCutoff(now, {
+                        unit: "weeks",
+                        amount: RETENTION_CONFIG.weeklyRollupWeeks,
+                    })) {
                         const weekKey = this.getWeekKey(d);
                         if (!weeklyMap.has(weekKey)) {
                             weeklyMap.set(weekKey, b);
@@ -85,13 +91,14 @@ export class CleanupService {
                 }
             }
 
-            // 3. Monthly Archives Window: Preserve 1 snapshot per calendar month for up to 1 year (365 days)
             if (keepMonthly) {
                 const monthlyMap = new Map<string, typeof activeBackups[0]>();
                 for (const b of activeBackups) {
                     const d = new Date(b.createdAt);
-                    const ageDays = (now - d.getTime()) / (1000 * 60 * 60 * 24);
-                    if (ageDays <= 365) {
+                    if (d >= getRollupCutoff(now, {
+                        unit: "months",
+                        amount: RETENTION_CONFIG.monthlyRollupMonths,
+                    })) {
                         const monthKey = this.getMonthKey(d);
                         if (!monthlyMap.has(monthKey)) {
                             monthlyMap.set(monthKey, b);
@@ -104,7 +111,7 @@ export class CleanupService {
             }
 
             // Any active backup outside the protected pool is pruned
-            const backupsToPrune = activeBackups.filter((b) => !protectedIds.has(b.id));
+            const backupsToPrune = activeBackups.filter((backup) => !protectedIds.has(backup.id));
 
             if (backupsToPrune.length === 0) {
                 logger.info(
@@ -120,7 +127,7 @@ export class CleanupService {
             );
 
             for (const backupJob of backupsToPrune) {
-                await this.pruneBackup(backupJob.id);
+                await this.pruneBackup(backupJob.id, project);
             }
 
             logger.info({ projectId }, "Tiered retention policy enforcement completed");
@@ -129,20 +136,41 @@ export class CleanupService {
         }
     }
 
-    private async pruneBackup(jobId: string): Promise<void> {
+    private async pruneBackup(
+        jobId: string,
+        project: NonNullable<Awaited<ReturnType<typeof ProjectRepository.getProjectById>>>,
+    ): Promise<void> {
         try {
             logger.info({ jobId }, "Pruning old backup storage file");
 
             const backupFile = await BackupFileRepository.getBackupFileByJobId(jobId);
 
             if (backupFile) {
-                if (backupFile.storageProvider === "r2" || backupFile.storageProvider === "aws") {
+                if (backupFile.storageProvider !== "local") {
                     try {
-                        const storageService = new StorageService();
+                        const customConfig = project.useCustomVault
+                            ? {
+                                provider: project.vaultProvider,
+                                endpoint: project.vaultEndpoint,
+                                region: project.vaultRegion,
+                                bucket: project.vaultBucket,
+                                accessKeyId: project.vaultAccessKeyId,
+                                secretAccessKey: project.vaultSecretKey,
+                            }
+                            : null;
+                        const storageService = new StorageService(customConfig);
                         await storageService.deleteFile(backupFile.filePath);
                         logger.info({ jobId, cloudKey: backupFile.filePath }, "Deleted backup file from cloud storage");
                     } catch (storageErr) {
                         logger.error({ jobId, error: storageErr }, "Failed to delete backup file from cloud storage");
+                        throw storageErr;
+                    }
+                } else {
+                    const { promises: fs } = await import("fs");
+                    try {
+                        await fs.unlink(backupFile.filePath);
+                    } catch (error) {
+                        if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
                     }
                 }
 

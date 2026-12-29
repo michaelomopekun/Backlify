@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { BackupFileRepository, BackupRepository } from "db";
+import { BackupFileRepository, DeletionRepository } from "db";
 import { maskDatabaseUrl } from "shared/config/encryption";
-import { StorageService } from "shared";
 import { authorizeBackupJob } from "@/lib/auth-guard";
 
 export const dynamic = "force-dynamic";
@@ -77,23 +76,17 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
       return auth.response;
     }
 
-    // Try deleting cloud storage file if exists
-    try {
-      const file = await BackupFileRepository.getBackupFileByJobId(id);
-      if (file && file.filePath) {
-        const storageService = new StorageService();
-        await storageService.deleteFile(file.filePath);
-      }
-    } catch (storageErr) {
-      console.warn("Storage deletion skipped or failed for snapshot:", id, storageErr);
+    const deletedJob = await DeletionRepository.deleteBackupJob(id);
+    if (!deletedJob) {
+      return NextResponse.json(
+        { success: false, error: "Snapshot not found or already deleted." },
+        { status: 404 },
+      );
     }
-
-    // Delete backup job (cascades to backupFiles & restoreJobs in database)
-    await BackupRepository.deleteBackupJob(id);
 
     return NextResponse.json({
       success: true,
-      message: "Snapshot deleted successfully",
+      message: "Snapshot removed. Its backup file has been queued for deletion.",
     });
   } catch (error) {
     console.error("Failed to delete snapshot:", error);

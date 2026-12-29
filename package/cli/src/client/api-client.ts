@@ -1,5 +1,6 @@
 import { globalConfig } from "../config/global-config.js";
 import { projectConfig } from "../config/project-config.js";
+import { loadDatabasePackage } from "./db-loader.js";
 
 export interface ProjectSummary {
   id: string;
@@ -20,20 +21,29 @@ export interface BackupRecord {
 }
 
 async function formatErrorResponse(res: Response): Promise<string> {
-  if (res.status === 401 || res.status === 403) {
-    return "Authentication required (HTTP 401). Please verify your API token or run 'backlify login'.";
-  }
   const contentType = res.headers.get("content-type") || "";
-  if (contentType.includes("text/html") || res.status === 404) {
+  if (contentType.includes("text/html")) {
     return `Server endpoint '${new URL(res.url).pathname}' returned 404 Not Found.`;
   }
   try {
     const text = await res.text();
     const json = JSON.parse(text);
-    return json.error || json.message || text;
-  } catch {
-    return `${res.status} ${res.statusText}`;
+    if (typeof json.error === "string") return json.error;
+    if (typeof json.message === "string") return json.message;
+    if (typeof json.details === "string") return json.details;
+    if (text) return text;
+  } catch {}
+
+  if (res.status === 401) {
+    return "Authentication required (HTTP 401). Please verify your API token or run 'backlify login'.";
   }
+  if (res.status === 403) {
+    return "Forbidden (HTTP 403). Check the API key permissions and your organization role.";
+  }
+  if (res.status === 404) {
+    return `Server endpoint '${new URL(res.url).pathname}' returned 404 Not Found.`;
+  }
+  return `${res.status} ${res.statusText}`;
 }
 
 export class CliApiClient {
@@ -102,7 +112,7 @@ export class CliApiClient {
       try {
         const result = await Promise.race([
           (async () => {
-            const { ProjectRepository } = await import("db");
+            const { ProjectRepository } = await loadDatabasePackage();
             const list = await ProjectRepository.getAllProjects();
             return list.map((p: any) => ({
               id: p.id,
@@ -122,79 +132,48 @@ export class CliApiClient {
 
   async createBackup(projectId?: string, label?: string): Promise<{ jobId: string; status: string; message?: string }> {
     const targetProject = this.resolveProjectId(projectId);
-
-    try {
-      const res = await fetch(`${this.apiUrl}/api/backups`, {
-        method: "POST",
-        headers: this.getHeaders(),
-        body: JSON.stringify({
-          projectId: targetProject,
-          label: label || `cli_${Date.now()}`,
-        }),
-      });
-      if (res.ok) {
-        return (await res.json()) as any;
-      }
-      if (!process.env.DATABASE_URL) {
-        const err = await formatErrorResponse(res);
-        throw new Error(err);
-      }
-    } catch (err: any) {
-      if (!process.env.DATABASE_URL) {
-        throw err;
-      }
-    }
-
-    // Direct DB Fallback
-    try {
-      const { BackupRepository, ProjectRepository } = await import("db");
-      const project = await ProjectRepository.getProjectById(targetProject);
-      if (!project) {
-        throw new Error(`Project with ID '${targetProject}' not found.`);
-      }
-      const jobId = `cli-backup-${Date.now().toString(36)}`;
-      await BackupRepository.saveBackupJob({
-        jobId,
-        databaseUrl: project.databaseUrl,
+    const res = await fetch(`${this.apiUrl}/api/backups`, {
+      method: "POST",
+      headers: this.getHeaders(),
+      body: JSON.stringify({
         projectId: targetProject,
-        jobStatus: "pending",
-        triggerType: "manual",
-      });
-      return {
-        jobId,
-        status: "pending",
-        message: "Backup job created directly in database.",
-      };
-    } catch (dbErr: any) {
-      throw new Error(`Failed to create backup: ${dbErr?.message || dbErr}`);
+        label: label || `cli_${Date.now()}`,
+      }),
+    });
+    if (!res.ok) {
+      throw new Error(`Failed to create backup: ${await formatErrorResponse(res)}`);
     }
+
+    const result = (await res.json()) as { jobId?: string; status?: string; message?: string };
+    if (!result.jobId || !result.status) {
+      throw new Error("Failed to create backup: API returned an invalid job response.");
+    }
+    return {
+      jobId: result.jobId,
+      status: result.status,
+      message: result.message,
+    };
   }
 
-  async getJobStatus(jobId: string): Promise<any> {
-    try {
-      const res = await fetch(`${this.apiUrl}/api/jobs/${jobId}`, {
-        headers: this.getHeaders(),
-      });
-      if (res.ok) {
-        return await res.json();
-      }
-    } catch {}
-
-    if (process.env.DATABASE_URL) {
-      try {
-        const { BackupRepository } = await import("db");
-        const job = await BackupRepository.getJobById(jobId);
-        if (job) {
-          return {
-            status: job.status,
-            jobId: job.id,
-            message: job.errorMessage || "Processing",
-          };
-        }
-      } catch {}
+  async getJobStatus(jobId: string): Promise<{ status: string; jobId: string; message?: string }> {
+    const res = await fetch(`${this.apiUrl}/api/backups/${encodeURIComponent(jobId)}`, {
+      headers: this.getHeaders(),
+    });
+    if (!res.ok) {
+      throw new Error(`Failed to fetch backup status: ${await formatErrorResponse(res)}`);
     }
 
-    return { status: "unknown" };
+    const result = (await res.json()) as {
+      job?: { id?: string; status?: string; errorMessage?: string | null };
+    };
+    if (!result.job?.status) {
+      throw new Error("Failed to fetch backup status: API returned an invalid job response.");
+    }
+    return {
+      status: result.job.status,
+      jobId: result.job.id || jobId,
+      message: result.job.errorMessage || undefined,
+    };
   }
 
   async listBackups(projectId?: string, limit: number = 10): Promise<BackupRecord[]> {
@@ -217,7 +196,7 @@ export class CliApiClient {
       try {
         const jobs = await Promise.race([
           (async () => {
-            const { BackupRepository } = await import("db");
+            const { BackupRepository } = await loadDatabasePackage();
             return await BackupRepository.getSuccessfulBackupsForProject(targetProject);
           })(),
           new Promise<any[]>((resolve) => setTimeout(() => resolve([]), 2000)),
@@ -283,58 +262,42 @@ export class CliApiClient {
     databaseUrl: string;
     databaseEngine?: string;
   }): Promise<{ id: string; name: string; engine: string }> {
-    try {
-      const res = await fetch(`${this.apiUrl}/api/projects`, {
-        method: "POST",
-        headers: this.getHeaders(),
-        body: JSON.stringify({
-          name: params.name,
-          databaseUrl: params.databaseUrl,
-          databaseEngine: params.databaseEngine || "postgres",
-        }),
-      });
-      if (res.ok) {
-        const data = (await res.json()) as any;
-        return {
-          id: data.id || data.project?.id,
-          name: data.name || data.project?.name || params.name,
-          engine: data.databaseEngine || data.project?.databaseEngine || params.databaseEngine || "postgres",
-        };
+    let orgId = globalConfig.get().defaultOrgId;
+    if (!orgId) {
+      const auth = await this.verifyAuth();
+      orgId = auth.orgs[0]?.id;
+      if (!orgId) {
+        throw new Error("No organization found for this account. Create or join an organization before initializing a project.");
       }
-    } catch {}
-
-    // Direct DB fallback if available
-    if (process.env.DATABASE_URL && process.env.NODE_ENV !== "test") {
-      try {
-        const { ProjectRepository, db, organizations } = await import("db");
-        let orgId = "default-org";
-        try {
-          const orgList = await db.select().from(organizations).limit(1);
-          if (orgList.length > 0) orgId = orgList[0].id;
-        } catch {}
-
-        const id = `proj-${Date.now().toString(36)}`;
-        const created = await ProjectRepository.createProject({
-          id,
-          orgId,
-          name: params.name,
-          databaseUrl: params.databaseUrl,
-          databaseEngine: params.databaseEngine || "postgres",
-        });
-        return {
-          id: created.id,
-          name: created.name,
-          engine: created.databaseEngine || "postgres",
-        };
-      } catch {}
+      globalConfig.set({ defaultOrgId: orgId });
     }
 
-    // Local / Offline fallback
-    const id = `proj-${Date.now().toString(36)}`;
+    const res = await fetch(`${this.apiUrl}/api/projects`, {
+      method: "POST",
+      headers: this.getHeaders(),
+      body: JSON.stringify({
+        orgId,
+        name: params.name,
+        databaseUrl: params.databaseUrl,
+        databaseEngine: params.databaseEngine || "postgres",
+      }),
+    });
+    if (!res.ok) {
+      throw new Error(`Failed to create project: ${await formatErrorResponse(res)}`);
+    }
+
+    const result = (await res.json()) as {
+      project?: { id?: string; name?: string; databaseEngine?: string };
+    };
+    const project = result.project;
+    if (!project?.id) {
+      throw new Error("Failed to create project: API returned an invalid project response.");
+    }
+
     return {
-      id,
-      name: params.name,
-      engine: params.databaseEngine || "postgres",
+      id: project.id,
+      name: project.name || params.name,
+      engine: project.databaseEngine || params.databaseEngine || "postgres",
     };
   }
 
@@ -358,7 +321,7 @@ export class CliApiClient {
 
     if (process.env.DATABASE_URL && process.env.NODE_ENV !== "test") {
       try {
-        const { ScheduleRepository } = await import("db");
+        const { ScheduleRepository } = await loadDatabasePackage();
         const list = await ScheduleRepository.getSchedulesByProjectId(targetProject);
         if (list && list.length > 0) {
           return {
@@ -411,7 +374,7 @@ export class CliApiClient {
 
     if (process.env.DATABASE_URL && process.env.NODE_ENV !== "test") {
       try {
-        const { ScheduleRepository } = await import("db");
+        const { ScheduleRepository } = await loadDatabasePackage();
         const id = `sch-${Date.now().toString(36)}`;
         await ScheduleRepository.createSchedule({
           id,
@@ -455,7 +418,7 @@ export class CliApiClient {
 
     if (process.env.DATABASE_URL && process.env.NODE_ENV !== "test") {
       try {
-        const { ScheduleRepository } = await import("db");
+        const { ScheduleRepository } = await loadDatabasePackage();
         const schedules = await ScheduleRepository.getSchedulesByProjectId(targetProject);
         if (schedules && schedules.length > 0) {
           await ScheduleRepository.deleteSchedule(schedules[0].id);

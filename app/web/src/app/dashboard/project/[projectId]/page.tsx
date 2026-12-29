@@ -1,4 +1,5 @@
 import { ProjectRepository, ScheduleRepository, BackupRepository, RestoreRepository } from "db";
+import { RETENTION_CONFIG } from "shared";
 import { ProjectOverviewHeader } from "@/components/projects/overview/project-overview-client";
 import { redirect } from "next/navigation";
 
@@ -11,7 +12,7 @@ interface Props {
 export default async function ProjectOverviewPage({ params }: Props) {
   const { projectId } = await params;
 
-  let project: { id: string; name: string; databaseUrl: string; orgId?: string | null; retentionCount?: number | null } | null = null;
+  let project: { id: string; name: string; databaseUrl: string; orgId?: string | null; retentionValue?: number | null } | null = null;
   let schedules: any[] = [];
   let backupJobs: any[] = [];
   let restoreJobs: any[] = [];
@@ -47,6 +48,7 @@ export default async function ProjectOverviewPage({ params }: Props) {
         backupStats={backupStats}
         orgId={orgId}
         projectId={projectId}
+        retentionMode={RETENTION_CONFIG.mode}
       />
     </div>
   );

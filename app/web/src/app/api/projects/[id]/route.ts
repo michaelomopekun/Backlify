@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { ProjectRepository, ScheduleRepository, BackupFileRepository, OrganizationRepository } from "db";
+import { DeletionRepository, ProjectRepository, ScheduleRepository, OrganizationRepository } from "db";
 import { backupQueue } from "@/lib/queues";
-import { StorageService } from "shared/config/storage";
 import { logger } from "shared/config/logger";
+import { getOrganizationMaxRetentionLimit } from "shared/config/billing";
 import { maskDatabaseUrl } from "shared/config/encryption";
 import { validateSafeDatabaseUrl, validateSafeWebhookUrl, validateSafeHost, detectDatabaseEngine } from "shared/config/security";
 import { authorizeProject } from "@/lib/auth-guard";
+import { RETENTION_CONFIG } from "shared/config/retention";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +15,16 @@ const UpdateProjectInputSchema = z.object({
   name: z.string().min(1, "Name is required").max(255).optional(),
   environment: z.string().max(50).optional(),
   databaseUrl: z.string().min(1, "Invalid database URL").optional(),
-  databaseEngine: z.enum(["postgres", "mysql", "mongodb"]).optional(),
+  databaseEngine: z.enum([
+    "postgres",
+    "postgresql",
+    "mysql",
+    "mysqlx",
+    "mongodb",
+    "supabase",
+    "neon",
+    "timescaledb",
+  ]).optional(),
   useCustomVault: z.boolean().optional(),
   vaultProvider: z.string().max(50).optional(),
   vaultBucket: z.string().max(255).optional(),
@@ -23,7 +33,7 @@ const UpdateProjectInputSchema = z.object({
   vaultAccessKeyId: z.string().max(255).nullable().optional(),
   vaultSecretKey: z.string().max(500).nullable().optional(),
   kmsKeyArn: z.string().max(255).optional(),
-  retentionCount: z.number().int().positive().optional(),
+  retentionValue: z.number().int().positive().optional(),
   keepWeekly: z.boolean().optional(),
   keepMonthly: z.boolean().optional(),
   webhookUrl: z.string().url("Invalid webhook URL").or(z.literal("")).optional(),
@@ -43,7 +53,7 @@ export async function GET(
     }
 
     // Project-scoped authorization (member, admin, or owner)
-    const auth = await authorizeProject(id, "member");
+    const auth = await authorizeProject(id, "member", req);
     if (!auth.authorized) {
       return auth.response;
     }
@@ -78,7 +88,7 @@ export async function PATCH(
     }
 
     // Project-scoped authorization: Requires admin or owner role
-    const auth = await authorizeProject(id, "admin");
+    const auth = await authorizeProject(id, "admin", req);
     if (!auth.authorized) {
       return auth.response;
     }
@@ -95,7 +105,9 @@ export async function PATCH(
 
     // SSRF validation if databaseUrl is updated
     if (validated.data.databaseUrl) {
-      const ssrfCheck = await validateSafeDatabaseUrl(validated.data.databaseUrl);
+      const ssrfCheck = await validateSafeDatabaseUrl(validated.data.databaseUrl, {
+        expectedEngine: validated.data.databaseEngine,
+      });
       if (!ssrfCheck.safe) {
         return NextResponse.json(
           { success: false, error: ssrfCheck.error || "Restricted database destination." },
@@ -166,15 +178,26 @@ export async function PATCH(
         );
       }
 
-      if (validated.data.retentionCount && validated.data.retentionCount > 7) {
+      if (validated.data.keepWeekly === true || validated.data.keepMonthly === true) {
         return NextResponse.json(
-          {
-            success: false,
-            error: "Free plan retention is limited to 7 backups. Upgrade to Pro for up to 90 days retention.",
-          },
+          { success: false, error: "Weekly and monthly backup rollups require a Pro plan." },
           { status: 403 }
         );
       }
+    }
+
+    const maxRetentionValue = getOrganizationMaxRetentionLimit(billingContext?.subscription);
+    if (
+      validated.data.retentionValue !== undefined &&
+      validated.data.retentionValue > maxRetentionValue
+    ) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: `Your plan supports a maximum retention setting of ${maxRetentionValue}.`,
+        },
+        { status: 403 }
+      );
     }
 
     const updatePayload = { ...validated.data };
@@ -217,7 +240,7 @@ export async function DELETE(
     }
 
     // Project-scoped authorization: Requires admin or owner role to delete project and cloud storage dumps
-    const auth = await authorizeProject(id, "admin");
+    const auth = await authorizeProject(id, "admin", req);
     if (!auth.authorized) {
       return auth.response;
     }
@@ -234,32 +257,19 @@ export async function DELETE(
         );
         logger.info({ scheduleId: schedule.id, projectId: id }, "Removed BullMQ repeatable schedule during project deletion");
       } catch (bullmqErr) {
-        logger.warn({ scheduleId: schedule.id, error: bullmqErr }, "Failed to remove BullMQ schedule (it may not have been registered)");
+        logger.error({ scheduleId: schedule.id, error: bullmqErr }, "Failed to remove BullMQ schedule during project deletion");
+        return NextResponse.json(
+          { success: false, error: "Could not safely remove project schedules. Try again before deleting the project." },
+          { status: 503 }
+        );
       }
     }
 
-    // 2. Delete physical backup dump files from S3 / R2 storage
-    try {
-      const backupFiles = await BackupFileRepository.getBackupFilesByProjectId(id);
-      if (backupFiles.length > 0) {
-        const storageService = new StorageService();
-        for (const file of backupFiles) {
-          if (file.storageProvider === "r2" || file.storageProvider === "aws") {
-            try {
-              await storageService.deleteFile(file.filePath);
-              logger.info({ filePath: file.filePath, projectId: id }, "Deleted backup file from cloud storage");
-            } catch (storageErr) {
-              logger.error({ filePath: file.filePath, error: storageErr }, "Failed to delete backup file from storage during project deletion");
-            }
-          }
-        }
-      }
-    } catch (storageCleanupErr) {
-      logger.error({ projectId: id, error: storageCleanupErr }, "Failed during storage cleanup for project deletion");
+    // 2. Queue exact backup objects and preserve redacted job metadata before cascading project data.
+    const deletedProject = await DeletionRepository.deleteProject(id);
+    if (!deletedProject) {
+      return NextResponse.json({ success: false, error: "Project not found." }, { status: 404 });
     }
-
-    // 3. Delete project from database (PostgreSQL cascade will delete backup_schedules, backup_jobs, backup_files, and restore_jobs)
-    const deletedProject = await ProjectRepository.deleteProject(id);
 
     return NextResponse.json({
       success: true,
@@ -267,7 +277,7 @@ export async function DELETE(
         ...deletedProject,
         databaseUrl: maskDatabaseUrl(deletedProject.databaseUrl),
       },
-      message: "Project deleted successfully",
+      message: `Project deleted. Backup files have been queued for deletion and may take up to ${RETENTION_CONFIG.objectDeletionDeadlineDays} days to remove.`,
     });
   } catch (error) {
     logger.error(error, "Failed to delete project");

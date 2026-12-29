@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { signOut } from "next-auth/react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -55,6 +56,9 @@ export function AccountPreferencesClient({ user }: { user: UserProfile }) {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [deleteConfirmation, setDeleteConfirmation] = useState("");
+  const [deletingAccount, setDeletingAccount] = useState(false);
+  const [deleteAccountError, setDeleteAccountError] = useState<string | null>(null);
 
   const hasChanges =
     firstName.trim() !== initialFirstState.trim() ||
@@ -103,6 +107,29 @@ export function AccountPreferencesClient({ user }: { user: UserProfile }) {
     setTimezonePref(pref);
     localStorage.setItem("backlify_tz_pref", pref);
     document.cookie = `backlify_tz_pref=${pref}; path=/; max-age=31536000`;
+  };
+
+  const handleDeleteAccount = async () => {
+    if (deleteConfirmation !== "DELETE" || deletingAccount) return;
+    setDeletingAccount(true);
+    setDeleteAccountError(null);
+
+    try {
+      const response = await fetch("/api/user/account", { method: "DELETE" });
+      const data = await response.json();
+      if (!response.ok || !data.success) {
+        throw new Error(data.error || "Account deletion could not be completed.");
+      }
+      await signOut({ redirectTo: "/login" });
+    } catch (deleteError) {
+      setDeleteAccountError(
+        deleteError instanceof Error
+          ? deleteError.message
+          : "Account deletion could not be completed.",
+      );
+    } finally {
+      setDeletingAccount(false);
+    }
   };
 
   // Determine connected provider
@@ -319,6 +346,44 @@ export function AccountPreferencesClient({ user }: { user: UserProfile }) {
           </button>
         </div>
       </div>
+
+      <section className="rounded-xl border border-destructive/30 bg-destructive/5 overflow-hidden">
+        <div className="border-b border-destructive/20 p-5">
+          <h2 className="text-sm font-semibold text-destructive">Delete account</h2>
+          <p className="mt-1 text-xs text-muted-foreground">
+            This permanently removes your account and owned organizations. Organizations with other members must be transferred or cleared first.
+          </p>
+        </div>
+        <div className="flex flex-col gap-4 p-5">
+          <p className="text-xs text-muted-foreground">
+            Active Stripe subscriptions will be cancelled before deletion. Backlify backup files are queued for deletion, with retries until removal is confirmed. Redacted job summaries are retained for the configured period.
+          </p>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="delete-account-confirmation" className="text-xs">
+              Type DELETE to confirm
+            </Label>
+            <Input
+              id="delete-account-confirmation"
+              value={deleteConfirmation}
+              onChange={(event) => setDeleteConfirmation(event.target.value)}
+              autoComplete="off"
+              className="max-w-sm"
+            />
+          </div>
+          {deleteAccountError && (
+            <p role="alert" className="text-xs text-destructive">{deleteAccountError}</p>
+          )}
+          <Button
+            type="button"
+            variant="destructive"
+            disabled={deletingAccount || deleteConfirmation !== "DELETE"}
+            onClick={handleDeleteAccount}
+            className="self-start"
+          >
+            {deletingAccount ? "Deleting account…" : "Permanently delete account"}
+          </Button>
+        </div>
+      </section>
     </div>
   );
 }

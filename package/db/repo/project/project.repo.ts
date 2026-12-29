@@ -25,7 +25,7 @@ export interface UpdateProjectParams {
   vaultAccessKeyId?: string | null;
   vaultSecretKey?: string | null;
   kmsKeyArn?: string | null;
-  retentionCount?: number | null;
+  retentionValue?: number | null;
   keepWeekly?: boolean | null;
   keepMonthly?: boolean | null;
   webhookUrl?: string | null;

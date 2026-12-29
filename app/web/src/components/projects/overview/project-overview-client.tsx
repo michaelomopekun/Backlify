@@ -70,7 +70,7 @@ export interface ProjectOverviewProps {
     name: string;
     databaseUrl: string;
     orgId?: string | null;
-    retentionCount?: number | null;
+    retentionValue?: number | null;
   };
   schedules?: any[];
   backupJobs?: any[];
@@ -78,6 +78,7 @@ export interface ProjectOverviewProps {
   backupStats?: any;
   orgId: string;
   projectId: string;
+  retentionMode: "calendar_days" | "snapshot_count";
 }
 
 /**
@@ -343,6 +344,7 @@ function TopPanelContent({
   projectId,
   copied,
   maskedUrl,
+  retentionMode,
   onCopy,
 }: {
   project: ProjectOverviewProps["project"];
@@ -352,6 +354,7 @@ function TopPanelContent({
   projectId: string;
   copied: boolean;
   maskedUrl: string;
+  retentionMode: "calendar_days" | "snapshot_count";
   onCopy: () => void;
 }) {
   const { activatorRef, listeners } = React.useContext(WidgetDragContext);
@@ -531,10 +534,14 @@ function TopPanelContent({
               <p className="text-[10px] sm:text-[11px] uppercase font-mono tracking-wider text-[#888888] mb-0.5">RETENTION</p>
               <div className="flex items-center gap-2">
                 <p className="text-base sm:text-[17px] font-normal text-white">
-                  {project.retentionCount != null ? `${project.retentionCount} Snapshots` : "—"}
+                  {project.retentionValue != null
+                    ? `${project.retentionValue} ${retentionMode === "calendar_days" ? "days" : "snapshots"}`
+                    : "—"}
                 </p>
-                {project.retentionCount != null && (
-                  <span className="text-[9px] sm:text-[9.5px] uppercase font-mono px-1.5 py-0.2 rounded bg-[#202020] text-[#999999] border border-[#2e2e2e]">FIFO</span>
+                {project.retentionValue != null && (
+                  <span className="text-[9px] sm:text-[9.5px] uppercase font-mono px-1.5 py-0.2 rounded bg-[#202020] text-[#999999] border border-[#2e2e2e]">
+                    {retentionMode === "calendar_days" ? "days" : "count"}
+                  </span>
                 )}
               </div>
             </div>
@@ -632,7 +639,11 @@ function TopPanelContent({
             <CardFooter className="flex items-center justify-between text-[10.5px] text-muted-foreground font-mono">
               <Badge variant="outline" className="text-[10px] font-mono">{completedBackups.filter((b) => !b.purgedAt).length} Snapshots</Badge>
               <Badge variant="outline" className="text-[10px] font-mono">{activeSchedules.length} Schedules</Badge>
-              <Badge variant="outline" className="text-[10px] font-mono">{project.retentionCount ? `Retention: ${project.retentionCount}` : "Retention: —"}</Badge>
+              <Badge variant="outline" className="text-[10px] font-mono">
+                {project.retentionValue
+                  ? `Retention: ${project.retentionValue} ${retentionMode === "calendar_days" ? "days" : "snapshots"}`
+                  : "Retention: —"}
+              </Badge>
             </CardFooter>
           </Card>
         </div>
@@ -966,6 +977,7 @@ export function ProjectOverviewHeader({
   backupStats,
   orgId,
   projectId,
+  retentionMode,
 }: ProjectOverviewProps) {
   const [copied, setCopied] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -1016,6 +1028,7 @@ export function ProjectOverviewHeader({
         projectId={projectId}
         copied={copied}
         maskedUrl={maskedUrl}
+        retentionMode={retentionMode}
         onCopy={handleCopy}
       />
     ),

@@ -17,6 +17,7 @@ const permissionSchema = z.enum(["none", "read", "write"]);
 const createApiKeySchema = z.object({
   name: z.string().trim().min(1, "Enter a name for this API key").max(100),
   permissions: z.object({
+    projects: permissionSchema.default("none"),
     backups: permissionSchema,
     restores: permissionSchema,
     drDrills: permissionSchema,
@@ -32,7 +33,15 @@ export async function GET() {
     }
 
     const apiKeys = await ApiKeyRepository.listByUserId(user.id);
-    return NextResponse.json({ apiKeys });
+    return NextResponse.json({
+      apiKeys: apiKeys.map((apiKey) => ({
+        ...apiKey,
+        permissions: {
+          ...apiKey.permissions,
+          projects: apiKey.permissions.projects ?? "none",
+        },
+      })),
+    });
   } catch (error) {
     console.error("Failed to list API keys:", error);
     return NextResponse.json(

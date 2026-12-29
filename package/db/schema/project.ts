@@ -36,7 +36,7 @@ export const projects = pgTable('projects', {
 
 
   // Retention Policy
-  retentionCount: integer('retention_count').notNull().default(7),
+  retentionValue: integer('retention_count').notNull().default(7),
 
   keepWeekly: boolean('keep_weekly').default(true),
 
