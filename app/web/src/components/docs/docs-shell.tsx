@@ -59,7 +59,7 @@ const navigation: DocsNavCategory[] = [
     title: "Getting started",
     icon: IconBook2,
     links: [
-      { label: "Quickstart", href: "/docs/getting-started#before-you-begin" },
+      { label: "Quickstart", href: "/docs/getting-started#quickstart" },
       {
         label: "Connect a database",
         href: "/docs/getting-started#connect-your-database",
@@ -77,7 +77,7 @@ const navigation: DocsNavCategory[] = [
     links: [
       { label: "Projects", href: "/docs/getting-started#connect-your-database" },
       { label: "Backup jobs", href: "/docs/getting-started#create-your-first-backup" },
-      { label: "Schedules", href: "/docs/getting-started#schedule-a-backup" },
+      { label: "Schedules", href: "/docs/getting-started#connect-your-database" },
       { label: "Restores", href: "/docs/getting-started#restore-a-backup" },
       { label: "Recovery drills", href: "/docs/getting-started#restore-a-backup" },
     ],
@@ -134,7 +134,7 @@ const navigation: DocsNavCategory[] = [
     title: "Security",
     icon: IconShieldCheck,
     links: [
-      { label: "Credentials", href: "/docs/getting-started#security" },
+      { label: "Credentials", href: "/docs/getting-started#connect-your-database" },
       {
         label: "Encryption and TLS",
         href: "https://github.com/michaelomopekun/Backlify/blob/main/package/cli/README.md",
@@ -146,9 +146,9 @@ const navigation: DocsNavCategory[] = [
 
 const searchItems = [
   {
-    title: "Getting started",
-    description: "Connect a database and create your first backup",
-    href: "/docs/getting-started",
+    title: "Quickstart",
+    description: "Go from account setup to your first completed backup",
+    href: "/docs/getting-started#quickstart",
   },
   {
     title: "Connect your database",
@@ -168,12 +168,12 @@ const searchItems = [
   {
     title: "Backlify CLI",
     description: "Use Backlify from your terminal",
-    href: "/docs/getting-started#automate-with-the-cli",
+    href: "/docs#get-cli",
   },
   {
     title: "Security and credentials",
     description: "Learn how Backlify handles database credentials",
-    href: "/docs/getting-started#security",
+    href: "/docs#get-security",
   },
 ];
 
