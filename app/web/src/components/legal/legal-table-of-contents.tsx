@@ -23,19 +23,37 @@ export function LegalTableOfContents({
 
     if (targets.length === 0) return;
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visibleSections = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-        const firstVisible = visibleSections[0]?.target.id;
-        if (firstVisible) setActiveSection(firstVisible);
-      },
-      { rootMargin: "-18% 0px -68% 0px", threshold: 0 },
-    );
+    let frame: number | null = null;
+    const updateActiveSection = () => {
+      frame = null;
+      const toc = document.querySelector<HTMLElement>("[data-legal-toc]");
+      const activeLine =
+        window.innerWidth < 1024
+          ? (toc?.getBoundingClientRect().bottom ?? 185) + 64
+          : 120;
+      let activeTarget = targets[0];
 
-    targets.forEach((target) => observer.observe(target));
-    return () => observer.disconnect();
+      for (const target of targets) {
+        if (target.getBoundingClientRect().top > activeLine) break;
+        activeTarget = target;
+      }
+
+      setActiveSection(activeTarget.id);
+    };
+    const scheduleUpdate = () => {
+      if (frame !== null) return;
+      frame = window.requestAnimationFrame(updateActiveSection);
+    };
+
+    scheduleUpdate();
+    window.addEventListener("scroll", scheduleUpdate, { passive: true });
+    window.addEventListener("resize", scheduleUpdate);
+
+    return () => {
+      window.removeEventListener("scroll", scheduleUpdate);
+      window.removeEventListener("resize", scheduleUpdate);
+      if (frame !== null) window.cancelAnimationFrame(frame);
+    };
   }, [sections]);
 
   useEffect(() => {

@@ -100,7 +100,7 @@ export default function TermsOfServicePage() {
         </header>
 
         <div className="mx-auto grid w-full max-w-[1200px] grid-cols-1 border-b border-border/70 lg:min-h-[780px] lg:grid-cols-[300px_minmax(0,1fr)]">
-          <aside className="sticky top-[65px] z-40 border-b border-border/70 bg-background px-5 py-5 sm:px-8 lg:static lg:z-auto lg:border-b-0 lg:border-r lg:bg-transparent lg:px-5 lg:py-8">
+          <aside data-legal-toc className="sticky top-[65px] z-40 border-b border-border/70 bg-background px-5 py-5 sm:px-8 lg:static lg:z-auto lg:border-b-0 lg:border-r lg:bg-transparent lg:px-5 lg:py-8">
             <h2 className="mb-4 px-2.5 font-sans text-sm font-medium text-foreground sm:text-base">
               Table of Contents
             </h2>
