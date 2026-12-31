@@ -78,14 +78,14 @@ export default function TermsOfServicePage() {
           <h1 className="mt-3 font-sans text-3xl font-normal tracking-tight text-foreground sm:text-[40px] sm:leading-[1.2]">
             Terms of Service
           </h1>
-          <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-muted-foreground">
+          {/* <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-muted-foreground">
             <span>Effective date: pending review</span>
             <span aria-hidden="true" className="text-border-strong">/</span>
             <span className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-1 text-primary">
               <span aria-hidden="true" className="size-1.5 rounded-full bg-primary" />
               Draft
             </span>
-          </div>
+          </div> */}
         </header>
 
         <div className="mx-auto grid w-full max-w-[1200px] grid-cols-1 border-b border-border/70 lg:min-h-[780px] lg:grid-cols-[300px_minmax(0,1fr)]">
@@ -101,10 +101,10 @@ export default function TermsOfServicePage() {
           </aside>
 
           <article className="min-w-0 max-w-[900px] px-5 py-8 sm:px-8 sm:py-10 lg:px-12 lg:py-10">
-            <div className="mb-8 border border-primary/25 bg-primary/[0.06] px-4 py-3.5 text-xs leading-5 text-foreground/75 sm:px-5">
+            {/* <div className="mb-8 border border-primary/25 bg-primary/[0.06] px-4 py-3.5 text-xs leading-5 text-foreground/75 sm:px-5">
               <span className="font-semibold text-primary">Draft for review.</span>{" "}
               These Terms are not final. Legal details and deployment behavior must be confirmed before publication.
-            </div>
+            </div> */}
 
             <section
               id="agreement"
@@ -272,7 +272,8 @@ export default function TermsOfServicePage() {
                 >
                   support@mail.backlify.space
                 </Link>
-                . Backlify&apos;s full legal entity name and postal address will be added before publication.
+                . 
+                {/* Backlify&apos;s full legal entity name and postal address will be added before publication. */}
               </p>
             </LegalSection>
           </article>
