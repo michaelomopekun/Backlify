@@ -7,8 +7,13 @@ import { useEffect, useState } from "react";
 import {
   IconBook2,
   IconChevronRight,
+  IconCloud,
+  IconCommand,
+  IconDatabase,
   IconMenu2,
   IconSearch,
+  IconShieldCheck,
+  IconTerminal2,
 } from "@tabler/icons-react";
 
 import { Button } from "@/components/ui/button";
@@ -55,9 +60,86 @@ const navigation: DocsNavCategory[] = [
     icon: IconBook2,
     links: [
       { label: "Quickstart", href: "/docs/getting-started#before-you-begin" },
-      { label: "Connect a database", href: "/docs/getting-started#connect-your-database" },
-      { label: "Create a backup", href: "/docs/getting-started#create-your-first-backup" },
+      {
+        label: "Connect a database",
+        href: "/docs/getting-started#connect-your-database",
+      },
+      {
+        label: "Create a backup",
+        href: "/docs/getting-started#create-your-first-backup",
+      },
       { label: "Restore a backup", href: "/docs/getting-started#restore-a-backup" },
+    ],
+  },
+  {
+    title: "Dashboard",
+    icon: IconDatabase,
+    links: [
+      { label: "Projects", href: "/docs/getting-started#connect-your-database" },
+      { label: "Backup jobs", href: "/docs/getting-started#create-your-first-backup" },
+      { label: "Schedules", href: "/docs/getting-started#schedule-a-backup" },
+      { label: "Restores", href: "/docs/getting-started#restore-a-backup" },
+      { label: "Recovery drills", href: "/docs/getting-started#restore-a-backup" },
+    ],
+  },
+  {
+    title: "CLI",
+    icon: IconTerminal2,
+    links: [
+      {
+        label: "Installation and authentication",
+        href: "https://github.com/michaelomopekun/Backlify/blob/main/package/cli/README.md",
+        external: true,
+      },
+      {
+        label: "Commands",
+        href: "https://github.com/michaelomopekun/Backlify/blob/main/package/cli/README.md",
+        external: true,
+      },
+      {
+        label: "Guarded migrations",
+        href: "https://github.com/michaelomopekun/Backlify/blob/main/package/cli/README.md",
+        external: true,
+      },
+      {
+        label: "Recovery drills and schedules",
+        href: "https://github.com/michaelomopekun/Backlify/blob/main/package/cli/README.md",
+        external: true,
+      },
+    ],
+  },
+  {
+    title: "MCP",
+    icon: IconCommand,
+    links: [
+      {
+        label: "Setup and available tools",
+        href: "https://github.com/michaelomopekun/Backlify/blob/main/package/mcp/README.md",
+        external: true,
+      },
+    ],
+  },
+  {
+    title: "Storage",
+    icon: IconCloud,
+    links: [
+      {
+        label: "Storage providers and local backups",
+        href: "https://github.com/michaelomopekun/Backlify/blob/main/package/cli/README.md",
+        external: true,
+      },
+    ],
+  },
+  {
+    title: "Security",
+    icon: IconShieldCheck,
+    links: [
+      { label: "Credentials", href: "/docs/getting-started#security" },
+      {
+        label: "Encryption and TLS",
+        href: "https://github.com/michaelomopekun/Backlify/blob/main/package/cli/README.md",
+        external: true,
+      },
     ],
   },
 ];
@@ -96,9 +178,7 @@ const searchItems = [
 ];
 
 function DocsNavigation({ onNavigate }: { onNavigate?: () => void }) {
-  const [expandedCategory, setExpandedCategory] = useState<string | null>(
-    "Getting started"
-  );
+  const [expandedCategory, setExpandedCategory] = useState<string | null>(null);
 
   return (
     <nav aria-label="Documentation" className="flex flex-col gap-1">
