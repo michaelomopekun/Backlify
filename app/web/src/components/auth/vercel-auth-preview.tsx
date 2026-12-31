@@ -712,7 +712,7 @@ export function VercelAuthPreview({
 
                   <p className="text-[11px] text-neutral-500 mt-6 leading-relaxed max-w-[280px]">
                     By joining, you agree to our{" "}
-                    <span className="text-neutral-400 hover:underline cursor-pointer">Terms of Service</span>{" "}
+                    <Link href="/terms-of-service" className="text-neutral-400 hover:underline">Terms of Service</Link>{" "}
                     and{" "}
                     <span className="text-neutral-400 hover:underline cursor-pointer">Privacy Policy</span>.
                   </p>
@@ -1041,7 +1041,7 @@ export function VercelAuthPreview({
                 {/* Terms Disclaimer */}
                 <p className="text-[11px] text-neutral-500 mt-6 leading-relaxed max-w-[280px]">
                   By joining, you agree to our{" "}
-                  <span className="text-neutral-400 hover:underline cursor-pointer">Terms of Service</span>{" "}
+                  <Link href="/terms-of-service" className="text-neutral-400 hover:underline">Terms of Service</Link>{" "}
                   and{" "}
                   <span className="text-neutral-400 hover:underline cursor-pointer">Privacy Policy</span>.
                 </p>
