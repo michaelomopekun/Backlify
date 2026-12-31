@@ -57,7 +57,7 @@ const guides = [
     icon: IconClock,
     title: "Schedule regular backups",
     description:
-      "Learn about the daily schedule created with a project and where to manage it.",
+      "Choose a daily, weekly, or Pro-only hourly schedule when creating a project.",
     href: "/docs/getting-started#connect-your-database",
     label: "Schedules",
   },
@@ -75,7 +75,7 @@ const guides = [
     icon: IconSearch,
     title: "Troubleshoot a connection",
     description:
-      "Review database connection details and worker logs when a backup fails.",
+      "Use the connection check and firewall guidance to resolve reachability issues.",
     href: "/docs/getting-started#connect-your-database",
     label: "Troubleshooting",
   },
