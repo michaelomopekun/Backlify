@@ -199,7 +199,14 @@ export default function TermsOfServicePage() {
                   If you connect storage that you control, you authorize Backlify to use the credentials and permissions you provide to store, retrieve, and delete backup objects. You are responsible for keeping that storage available and its credentials and permissions current.
                 </p>
                 <p>
-                  Backlify relies on third-party infrastructure and payment providers. Their services may be subject to separate terms. Their use of personal information is described in Backlify&apos;s separate Privacy Policy.
+                  Backlify relies on third-party infrastructure and payment providers. Their services may be subject to separate terms. Their use of personal information is described in Backlify&apos;s separate{" "}
+                  <Link
+                    href="/privacy-policy"
+                    className="text-foreground underline decoration-primary/50 underline-offset-4 transition-colors hover:text-primary"
+                  >
+                    Privacy Policy
+                  </Link>
+                  .
                 </p>
               </LegalSubsection>
             </LegalSection>
