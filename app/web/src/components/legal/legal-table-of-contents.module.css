@@ -1,0 +1,25 @@
+.legalPage,
+.legalPage * {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.legalPage::-webkit-scrollbar,
+.legalPage *::-webkit-scrollbar,
+:global(html:has(.legal-page))::-webkit-scrollbar {
+  display: none;
+}
+
+:global(html:has(.legal-page)) {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.scrollContainer {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.scrollContainer::-webkit-scrollbar {
+  display: none;
+}
