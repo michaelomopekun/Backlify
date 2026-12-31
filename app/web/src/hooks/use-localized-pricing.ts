@@ -100,54 +100,38 @@ const USD_CONFIG: Omit<LocalizedPricing, "isLoading"> = {
 
 let cachedPricing: Omit<LocalizedPricing, "isLoading"> | null = null;
 
-function getInitialPricing(): Omit<LocalizedPricing, "isLoading"> {
-  if (cachedPricing) return cachedPricing;
-
-  if (typeof window !== "undefined") {
-    try {
-      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
-      const isLagos = tz.toLowerCase().includes("lagos") || tz.toLowerCase().includes("africa/lagos");
-      if (isLagos) {
-        return NGN_CONFIG;
-      }
-    } catch {
-      // fallback
-    }
-  }
-
-  return USD_CONFIG;
-}
-
 export function useLocalizedPricing(): LocalizedPricing {
-  const [pricing, setPricing] = useState(() => getInitialPricing());
-  const [isLoading, setIsLoading] = useState(!cachedPricing);
+  const [pricing, setPricing] = useState(USD_CONFIG);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    if (cachedPricing) {
-      setPricing(cachedPricing);
-      setIsLoading(false);
+    const resolvedPricing = cachedPricing;
+    if (resolvedPricing) {
+      Promise.resolve().then(() => {
+        setPricing(resolvedPricing);
+        setIsLoading(false);
+      });
       return;
     }
 
-    try {
-      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
-      fetch(`/api/billing/detect-currency?tz=${encodeURIComponent(tz)}`)
-        .then((res) => res.json())
-        .then((data) => {
-          const isNigeria = data.currency === "NGN";
-          const resolved = isNigeria ? NGN_CONFIG : USD_CONFIG;
-          cachedPricing = resolved;
-          setPricing(resolved);
-        })
-        .catch(() => {
-          // fallback to initial
-        })
-        .finally(() => {
-          setIsLoading(false);
-        });
-    } catch {
-      setIsLoading(false);
-    }
+    void Promise.resolve()
+      .then(() => {
+        const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+        return fetch(`/api/billing/detect-currency?tz=${encodeURIComponent(tz)}`);
+      })
+      .then((res) => res.json())
+      .then((data) => {
+        const isNigeria = data.currency === "NGN";
+        const resolved = isNigeria ? NGN_CONFIG : USD_CONFIG;
+        cachedPricing = resolved;
+        setPricing(resolved);
+      })
+      .catch(() => {
+        // fallback to initial
+      })
+      .finally(() => {
+        setIsLoading(false);
+      });
   }, []);
 
   return {
