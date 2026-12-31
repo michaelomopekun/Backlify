@@ -268,7 +268,7 @@ export function DocsShell({ children }: { children: React.ReactNode }) {
         </div>
       </header>
 
-      <div className="mx-auto flex min-h-[calc(100svh-4rem)] max-w-[1600px]">
+      <div className="flex min-h-[calc(100svh-4rem)]">
         <aside className="sticky top-16 hidden h-[calc(100svh-4rem)] w-64 shrink-0 overflow-y-auto border-r border-border px-4 py-7 lg:block">
           <DocsNavigation />
         </aside>
