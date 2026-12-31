@@ -30,8 +30,8 @@ const guides = [
     icon: IconDatabase,
     title: "Set up from the dashboard",
     description:
-      "Connect a database, create a project, and manage backups from your dashboard.",
-    href: "/docs/getting-started#connect-your-database",
+      "Manage database projects, backups, schedules, restores, and team access.",
+    href: "/docs/dashboard#projects",
     label: "Dashboard",
   },
   {
@@ -48,8 +48,8 @@ const guides = [
     icon: IconRestore,
     title: "Restore and verify recovery",
     description:
-      "Understand the restore flow and practice recovery with a disaster-recovery drill.",
-    href: "/docs/getting-started#restore-a-backup",
+      "Restore a completed backup or test recovery in an isolated dry run.",
+    href: "/docs/dashboard#restores",
     label: "Recovery",
   },
   {
@@ -57,8 +57,8 @@ const guides = [
     icon: IconClock,
     title: "Schedule regular backups",
     description:
-      "Choose a daily, weekly, or Pro-only hourly schedule when creating a project.",
-    href: "/docs/getting-started#connect-your-database",
+      "Create a recurring backup schedule and manage its run state.",
+    href: "/docs/dashboard#schedules",
     label: "Schedules",
   },
   {
