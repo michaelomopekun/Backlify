@@ -714,7 +714,7 @@ export function VercelAuthPreview({
                     By joining, you agree to our{" "}
                     <Link href="/terms-of-service" className="text-neutral-400 hover:underline">Terms of Service</Link>{" "}
                     and{" "}
-                    <span className="text-neutral-400 hover:underline cursor-pointer">Privacy Policy</span>.
+                    <Link href="/privacy-policy" className="text-neutral-400 hover:underline">Privacy Policy</Link>.
                   </p>
                 </div>
               )}
@@ -1043,7 +1043,7 @@ export function VercelAuthPreview({
                   By joining, you agree to our{" "}
                   <Link href="/terms-of-service" className="text-neutral-400 hover:underline">Terms of Service</Link>{" "}
                   and{" "}
-                  <span className="text-neutral-400 hover:underline cursor-pointer">Privacy Policy</span>.
+                  <Link href="/privacy-policy" className="text-neutral-400 hover:underline">Privacy Policy</Link>.
                 </p>
               </div>
 
@@ -1056,8 +1056,8 @@ export function VercelAuthPreview({
 
       {/* Bottom Footer */}
       <footer className="w-full py-5 flex items-center justify-center gap-4 text-[11px] text-neutral-500 z-10">
-        <span className="hover:text-neutral-300 cursor-pointer transition-colors">Terms</span>
-        <span className="hover:text-neutral-300 cursor-pointer transition-colors">Privacy Policy</span>
+        <Link href="/terms-of-service" className="hover:text-neutral-300 transition-colors">Terms</Link>
+        <Link href="/privacy-policy" className="hover:text-neutral-300 transition-colors">Privacy Policy</Link>
       </footer>
     </div>
   );
