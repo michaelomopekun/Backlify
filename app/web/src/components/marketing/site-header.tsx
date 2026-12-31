@@ -18,6 +18,7 @@ const NAV_LINKS: NavItem[] = [
   { label: "Features", href: "#features" },
   { label: "Engines", href: "#engines" },
   { label: "CLI", href: "#cli" },
+  { label: "Docs", href: "/docs" },
   { label: "Pricing", href: "#pricing" },
   { label: "Open Source", href: "#open-source" },
   { label: "FAQ", href: "#faq" },
