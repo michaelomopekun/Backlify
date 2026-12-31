@@ -216,21 +216,21 @@ export default function TermsOfServicePage() {
             <LegalSection id="availability" title="Availability & ending service">
               <LegalSubsection id="service-availability" title="Availability and changes">
                 <p>
-                We work to keep the Service available but do not promise uninterrupted or error-free operation unless a separate written service-level agreement applies. Maintenance, provider outages, network failures, and events outside our reasonable control may affect availability.
+                  We work to keep the Service available but do not promise uninterrupted or error-free operation unless a separate written service-level agreement applies. Maintenance, provider outages, network failures, and events outside our reasonable control may affect availability.
                 </p>
                 <p>
-                We may change or discontinue features. Where a change materially affects paid use, we will provide notice where reasonably practicable and as required by law.
+                  We may change or discontinue features. Where a change materially affects paid use, we will provide notice where reasonably practicable and as required by law.
                 </p>
               </LegalSubsection>
               <LegalSubsection id="suspension" title="Suspension and termination">
                 <p>
-                You may stop using the Service and request account deletion through available account controls or by contacting support.
+                  You may stop using the Service and request account deletion through available account controls or by contacting support.
                 </p>
                 <p>
-                We may restrict or suspend access when reasonably necessary to address a security risk, suspected misuse, non-payment, legal requirement, or material breach. Where practical, we will provide notice and an opportunity to address the issue.
+                  We may restrict or suspend access when reasonably necessary to address a security risk, suspected misuse, non-payment, legal requirement, or material breach. Where practical, we will provide notice and an opportunity to address the issue.
                 </p>
                 <p>
-                After termination, access may end. Backup retention and deletion will follow the settings and applicable plan, subject to the deletion process described above.
+                  After termination, access may end. Backup retention and deletion will follow the settings and applicable plan, subject to the deletion process described above.
                 </p>
               </LegalSubsection>
             </LegalSection>
@@ -238,15 +238,15 @@ export default function TermsOfServicePage() {
             <LegalSection id="liability" title="Liability & indemnity">
               <LegalSubsection id="liability-details" title="Disclaimers and limitation of liability">
                 <p>
-                To the extent permitted by applicable law, the Service is provided without warranties beyond those that cannot legally be excluded. Backlify does not warrant that every backup will complete, always be available, or restore exactly as you require.
+                  To the extent permitted by applicable law, the Service is provided without warranties beyond those that cannot legally be excluded. Backlify does not warrant that every backup will complete, always be available, or restore exactly as you require.
                 </p>
                 <p>
-                Nothing in these Terms excludes or limits liability that cannot legally be excluded or limited. The final exclusions and any liability cap require review under the governing law selected for these Terms.
+                  Nothing in these Terms excludes or limits liability that cannot legally be excluded or limited. The final exclusions and any liability cap require review under the governing law selected for these Terms.
                 </p>
               </LegalSubsection>
               <LegalSubsection id="indemnity" title="Indemnity">
                 <p>
-                Any indemnity obligations must be finalized after legal review, including their scope, exceptions, notice requirements, and defense process. This section is not final and should not be relied on until that review is complete.
+                  Any indemnity obligations must be finalized after legal review, including their scope, exceptions, notice requirements, and defense process. This section is not final and should not be relied on until that review is complete.
                 </p>
               </LegalSubsection>
             </LegalSection>
@@ -254,28 +254,28 @@ export default function TermsOfServicePage() {
             <LegalSection id="governing-law" title="Legal details">
               <LegalSubsection id="law-and-disputes" title="Governing law and disputes">
                 <p>
-                The governing law and dispute venue for these Terms have not yet been selected. This section must be completed and reviewed before publication; no jurisdiction is implied by this draft.
+                  The governing law and dispute venue for these Terms have not yet been selected. This section must be completed and reviewed before publication; no jurisdiction is implied by this draft.
                 </p>
               </LegalSubsection>
               <LegalSubsection id="updates" title="Changes to these Terms">
                 <p>
-                We may update these Terms as the Service or applicable law changes. We will update the effective date and provide notice of material changes where required. If renewed acceptance is required, we will ask you to accept the updated Terms.
+                  We may update these Terms as the Service or applicable law changes. We will update the effective date and provide notice of material changes where required. If renewed acceptance is required, we will ask you to accept the updated Terms.
                 </p>
                 <p>
-                If a provision is found unenforceable, the remaining provisions continue to apply to the extent permitted by law.
+                  If a provision is found unenforceable, the remaining provisions continue to apply to the extent permitted by law.
                 </p>
               </LegalSubsection>
               <LegalSubsection id="contact" title="Contact">
                 <p>
-                For questions about these Terms, contact{" "}
-                <Link
-                  href="mailto:support@mail.backlify.space"
-                  className="text-foreground underline decoration-primary/50 underline-offset-4 transition-colors hover:text-primary"
-                >
-                  support@mail.backlify.space
-                </Link>
-                . 
-                {/* Backlify&apos;s full legal entity name and postal address will be added before publication. */}
+                  For questions about these Terms, contact{" "}
+                  <Link
+                    href="mailto:support@mail.backlify.space"
+                    className="text-foreground underline decoration-primary/50 underline-offset-4 transition-colors hover:text-primary"
+                  >
+                    support@mail.backlify.space
+                  </Link>
+                  .
+                  {/* Backlify&apos;s full legal entity name and postal address will be added before publication. */}
                 </p>
               </LegalSubsection>
             </LegalSection>
