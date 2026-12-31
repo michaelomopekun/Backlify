@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   IconBook2,
@@ -44,25 +44,48 @@ import { cn } from "@/lib/utils";
 
 const navigation = [
   {
-    title: "Start here",
+    title: "Start",
+    icon: IconBook2,
     links: [
-      { label: "Getting started", href: "/docs/getting-started", icon: IconBook2 },
+      { label: "Getting started", href: "/docs/getting-started" },
     ],
   },
   {
-    title: "Backups and recovery",
+    title: "Projects",
+    icon: IconDatabase,
     links: [
-      { label: "Dashboard workflows", href: "/docs#get-dashboard", icon: IconDatabase },
-      { label: "Schedules", href: "/docs/getting-started#schedule-a-backup", icon: IconCommand },
-      { label: "Restore and recovery", href: "/docs#get-recovery", icon: IconRestore },
+      { label: "Connect a database", href: "/docs/getting-started#connect-your-database" },
+      { label: "Connection issues", href: "/docs/getting-started#connection-issues" },
     ],
   },
   {
-    title: "Automation and operations",
+    title: "Backups",
+    icon: IconRestore,
     links: [
-      { label: "CLI", href: "/docs#get-cli", icon: IconTerminal2 },
-      { label: "Storage and security", href: "/docs#get-security", icon: IconShieldCheck },
-      { label: "Troubleshooting", href: "/docs/getting-started#connection-issues", icon: IconSearch },
+      { label: "Create a backup", href: "/docs/getting-started#create-your-first-backup" },
+      { label: "Restore a backup", href: "/docs/getting-started#restore-a-backup" },
+    ],
+  },
+  {
+    title: "Develop & deploy",
+    icon: IconTerminal2,
+    links: [
+      { label: "Backlify CLI", href: "/docs/getting-started#automate-with-the-cli" },
+    ],
+  },
+  {
+    title: "Run & manage",
+    icon: IconCommand,
+    links: [
+      { label: "Schedules", href: "/docs/getting-started#schedule-a-backup" },
+    ],
+  },
+  {
+    title: "Reference",
+    icon: IconShieldCheck,
+    links: [
+      { label: "Storage and security", href: "/docs/getting-started#security" },
+      { label: "CLI command reference", href: "https://github.com/michaelomopekun/Backlify/tree/main/package/cli", external: true },
     ],
   },
 ];
@@ -101,63 +124,66 @@ const searchItems = [
 ];
 
 function DocsNavigation({ onNavigate }: { onNavigate?: () => void }) {
-  const pathname = usePathname();
+  const [expandedCategory, setExpandedCategory] = useState<string | null>(null);
 
   return (
-    <nav aria-label="Documentation" className="flex flex-col gap-7">
-      <Link
-        href="/docs"
-        onClick={onNavigate}
-        className={cn(
-          "flex h-9 items-center gap-2 rounded-lg px-3 text-sm transition-colors hover:bg-muted hover:text-foreground",
-          pathname === "/docs"
-            ? "bg-muted text-foreground"
-            : "text-muted-foreground"
-        )}
-      >
-        <IconBook2 className="size-4" aria-hidden />
-        <span>Docs home</span>
-      </Link>
+    <nav aria-label="Documentation" className="flex flex-col gap-1">
+      {navigation.map(({ title, icon: Icon, links }) => {
+        const expanded = expandedCategory === title;
 
-      {navigation.map((group) => (
-        <div key={group.title} className="flex flex-col gap-2">
-          <h2 className="px-3 text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground/70">
-            {group.title}
-          </h2>
-          <div className="flex flex-col gap-1">
-            {group.links.map(({ label, href, icon: Icon }) => {
-              const active = href === "/docs/getting-started"
-                ? pathname === href
-                : false;
+        return (
+          <div key={title}>
+            <button
+              type="button"
+              aria-expanded={expanded}
+              onClick={() =>
+                setExpandedCategory(expanded ? null : title)
+              }
+              className={cn(
+                "flex h-12 w-full cursor-pointer items-center gap-3 rounded-lg px-3 text-left text-[15px] transition-colors hover:bg-muted hover:text-foreground",
+                expanded ? "text-foreground" : "text-muted-foreground"
+              )}
+            >
+              <Icon className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+              <span className="min-w-0 flex-1 truncate">{title}</span>
+              <IconChevronRight
+                className={cn(
+                  "size-4 shrink-0 text-muted-foreground transition-transform duration-150 ease-out",
+                  expanded && "rotate-90"
+                )}
+                aria-hidden
+              />
+            </button>
+            {expanded && (
+              <div className="ml-3 flex flex-col border-l border-border py-1 pl-4">
+                {links.map(({ label, href, external }) => {
+                  const linkProps = {
+                    className:
+                      "flex min-h-9 cursor-pointer items-center rounded-md px-2 text-[13px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
+                    onClick: onNavigate,
+                  };
 
-              return (
-                <Link
-                  key={label}
-                  href={href}
-                  onClick={onNavigate}
-                  className={cn(
-                    "group flex min-h-9 items-center gap-2.5 rounded-lg px-3 text-[13px] transition-colors hover:bg-muted hover:text-foreground",
-                    active ? "bg-primary/10 text-primary" : "text-muted-foreground"
-                  )}
-                >
-                  <Icon
-                    className={cn(
-                      "size-4 shrink-0",
-                      active ? "text-primary" : "text-muted-foreground/75"
-                    )}
-                    aria-hidden
-                  />
-                  <span className="min-w-0 flex-1 truncate">{label}</span>
-                  <IconChevronRight
-                    className="size-3.5 opacity-0 transition-opacity group-hover:opacity-60"
-                    aria-hidden
-                  />
-                </Link>
-              );
-            })}
+                  return external ? (
+                    <a
+                      key={label}
+                      href={href}
+                      target="_blank"
+                      rel="noreferrer"
+                      {...linkProps}
+                    >
+                      {label}
+                    </a>
+                  ) : (
+                    <Link key={label} href={href} {...linkProps}>
+                      {label}
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
           </div>
-        </div>
-      ))}
+        );
+      })}
     </nav>
   );
 }
@@ -269,19 +295,8 @@ export function DocsShell({ children }: { children: React.ReactNode }) {
       </header>
 
       <div className="mx-auto flex min-h-[calc(100svh-4rem)] max-w-[1600px]">
-        <aside className="sticky top-16 hidden h-[calc(100svh-4rem)] w-64 shrink-0 overflow-y-auto border-r border-border px-4 py-8 lg:block">
+        <aside className="sticky top-16 hidden h-[calc(100svh-4rem)] w-64 shrink-0 overflow-y-auto border-r border-border px-4 py-7 lg:block">
           <DocsNavigation />
-          <div className="mt-10 border-t border-border pt-5">
-            <a
-              href="https://github.com/michaelomopekun/Backlify"
-              target="_blank"
-              rel="noreferrer"
-              className="flex min-h-9 items-center justify-between rounded-lg px-3 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-            >
-              <span>Contribute on GitHub</span>
-              <IconChevronRight className="size-3.5" aria-hidden />
-            </a>
-          </div>
         </aside>
 
         <div className="min-w-0 flex-1">{children}</div>
