@@ -26,6 +26,7 @@ const FOOTER_COLUMNS: FooterColumn[] = [
       { label: "Core Features", href: "#features" },
       { label: "Supported Engines", href: "#engines" },
       { label: "Developer CLI", href: "#cli", badge: "v1.0" },
+      { label: "Documentation", href: "/docs" },
       { label: "Pricing & Plans", href: "#pricing" },
       { label: "Security & Trust", href: "#security-trust" },
     ],
