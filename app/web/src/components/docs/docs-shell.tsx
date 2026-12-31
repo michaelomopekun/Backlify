@@ -7,13 +7,8 @@ import { useEffect, useState } from "react";
 import {
   IconBook2,
   IconChevronRight,
-  IconCommand,
-  IconDatabase,
   IconMenu2,
-  IconRestore,
   IconSearch,
-  IconShieldCheck,
-  IconTerminal2,
 } from "@tabler/icons-react";
 
 import { Button } from "@/components/ui/button";
@@ -42,50 +37,27 @@ import {
 } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 
-const navigation = [
+type DocsNavLink = {
+  label: string;
+  href: string;
+  external?: boolean;
+};
+
+type DocsNavCategory = {
+  title: string;
+  icon: typeof IconBook2;
+  links: DocsNavLink[];
+};
+
+const navigation: DocsNavCategory[] = [
   {
-    title: "Start",
+    title: "Getting started",
     icon: IconBook2,
     links: [
-      { label: "Getting started", href: "/docs/getting-started" },
-    ],
-  },
-  {
-    title: "Projects",
-    icon: IconDatabase,
-    links: [
+      { label: "Quickstart", href: "/docs/getting-started#before-you-begin" },
       { label: "Connect a database", href: "/docs/getting-started#connect-your-database" },
-      { label: "Connection issues", href: "/docs/getting-started#connection-issues" },
-    ],
-  },
-  {
-    title: "Backups",
-    icon: IconRestore,
-    links: [
       { label: "Create a backup", href: "/docs/getting-started#create-your-first-backup" },
       { label: "Restore a backup", href: "/docs/getting-started#restore-a-backup" },
-    ],
-  },
-  {
-    title: "Develop & deploy",
-    icon: IconTerminal2,
-    links: [
-      { label: "Backlify CLI", href: "/docs/getting-started#automate-with-the-cli" },
-    ],
-  },
-  {
-    title: "Run & manage",
-    icon: IconCommand,
-    links: [
-      { label: "Schedules", href: "/docs/getting-started#schedule-a-backup" },
-    ],
-  },
-  {
-    title: "Reference",
-    icon: IconShieldCheck,
-    links: [
-      { label: "Storage and security", href: "/docs/getting-started#security" },
-      { label: "CLI command reference", href: "https://github.com/michaelomopekun/Backlify/tree/main/package/cli", external: true },
     ],
   },
 ];
@@ -124,7 +96,9 @@ const searchItems = [
 ];
 
 function DocsNavigation({ onNavigate }: { onNavigate?: () => void }) {
-  const [expandedCategory, setExpandedCategory] = useState<string | null>(null);
+  const [expandedCategory, setExpandedCategory] = useState<string | null>(
+    "Getting started"
+  );
 
   return (
     <nav aria-label="Documentation" className="flex flex-col gap-1">
