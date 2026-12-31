@@ -116,7 +116,7 @@ export function LegalTableOfContents({
             onClick={() => setActiveSection(section.id)}
             className={`inline-flex min-h-10 shrink-0 items-center gap-2.5 rounded-lg border px-2.5 text-left text-xs transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
               isActive
-                ? "border-2 border-primary/80 bg-primary font-medium text-primary-foreground"
+                ? "border-4 border-white/40 bg-primary font-medium text-primary-foreground"
                 : "border-transparent text-muted-foreground hover:bg-foreground/[0.04] hover:text-foreground"
             }`}
           >
