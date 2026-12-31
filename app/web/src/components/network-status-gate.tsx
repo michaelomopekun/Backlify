@@ -30,14 +30,14 @@ export function NetworkUnavailableScreen({
     >
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-[14%] select-none overflow-hidden bg-gradient-to-b from-foreground/[0.02] to-foreground/[0.0] bg-clip-text text-center font-pixeloid text-[clamp(5rem,23vw,37.5rem)] font-normal leading-[1.45] text-transparent"
+        className="pointer-events-none absolute inset-x-0 top-[14%] select-none overflow-hidden bg-gradient-to-b from-foreground/[0.06] to-foreground/[0.0] bg-clip-text text-center font-pixeloid text-[clamp(5rem,23vw,37.5rem)] font-normal leading-[1.45] text-transparent max-sm:left-1/2 max-sm:right-auto max-sm:top-[13%] max-sm:w-max max-sm:-translate-x-1/2 max-sm:scale-x-[0.34] max-sm:scale-y-[1.35] max-sm:text-[clamp(16rem,78vw,20rem)] max-sm:from-foreground/[0.08] max-sm:to-foreground/[0.01]"
       >
         {watermark}
       </span>
 
       <section
         aria-labelledby="connection-title"
-        className="absolute left-1/2 top-[60%] flex w-full -translate-x-1/2 -translate-y-1/2 flex-col items-center px-4 text-center"
+        className="absolute left-1/2 top-[60%] flex w-full -translate-x-1/2 -translate-y-1/2 flex-col items-center px-4 text-center max-sm:top-[50%]"
       >
         <h1
           id="connection-title"
@@ -57,7 +57,7 @@ export function NetworkUnavailableScreen({
           size="lg"
           disabled={isChecking}
           onClick={onRetry}
-          className="mt-7 h-8 min-w-32 gap-2 rounded-md border-2 border-primary/60 bg-primary px-4 text-xs font-semibold text-primary-foreground hover:bg-primary/90"
+          className="mt-7 h-8 min-w-32 gap-2 rounded-md border-2 border-primary/60 bg-primary px-4 text-xs font-semibold text-primary-foreground hover:bg-primary/90 max-sm:h-[34px] max-sm:min-w-[115px] max-sm:gap-[10px] max-sm:rounded-[12px] max-sm:px-[11px]"
         >
           <IconRefresh
             aria-hidden="true"
