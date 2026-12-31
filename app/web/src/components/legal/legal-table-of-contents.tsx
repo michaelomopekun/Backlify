@@ -2,10 +2,43 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import {
+  IconActivity,
+  IconCreditCard,
+  IconDatabaseImport,
+  IconFileText,
+  IconInfoCircle,
+  IconScale,
+  IconSettings,
+  IconUser,
+} from "@tabler/icons-react";
+import type { Icon } from "@tabler/icons-react";
+
+export type LegalSectionIcon =
+  | "info"
+  | "account"
+  | "service"
+  | "backup"
+  | "payment"
+  | "availability"
+  | "liability"
+  | "document";
+
+const sectionIcons: Record<LegalSectionIcon, Icon> = {
+  info: IconInfoCircle,
+  account: IconUser,
+  service: IconSettings,
+  backup: IconDatabaseImport,
+  payment: IconCreditCard,
+  availability: IconActivity,
+  liability: IconScale,
+  document: IconFileText,
+};
 
 export interface LegalSectionLink {
   id: string;
   title: string;
+  icon: LegalSectionIcon;
 }
 
 export function LegalTableOfContents({
@@ -67,6 +100,7 @@ export function LegalTableOfContents({
     <nav aria-label="Table of contents" className="flex flex-row gap-1 lg:flex-col">
       {sections.map((section) => {
         const isActive = activeSection === section.id;
+        const Icon = sectionIcons[section.icon];
         return (
           <Link
             key={section.id}
@@ -86,11 +120,10 @@ export function LegalTableOfContents({
                 : "border-transparent text-muted-foreground hover:bg-foreground/[0.04] hover:text-foreground"
             }`}
           >
-            <span
+            <Icon
               aria-hidden="true"
-              className={`size-3.5 shrink-0 rounded-full border ${
-                isActive ? "border-primary-foreground" : "border-current"
-              }`}
+              className="size-4 shrink-0"
+              stroke={1.75}
             />
             <span className="truncate">{section.title}</span>
           </Link>

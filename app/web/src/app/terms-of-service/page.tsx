@@ -19,14 +19,14 @@ export const metadata: Metadata = {
 };
 
 const sections: LegalSectionLink[] = [
-  { id: "agreement", title: "Introduction" },
-  { id: "accounts", title: "Your account" },
-  { id: "service", title: "Using Backlify" },
-  { id: "your-data", title: "Data & backups" },
-  { id: "billing", title: "Plans & payments" },
-  { id: "availability", title: "Availability & ending service" },
-  { id: "liability", title: "Liability & indemnity" },
-  { id: "governing-law", title: "Legal details" },
+  { id: "agreement", title: "Introduction", icon: "info" },
+  { id: "accounts", title: "Your account", icon: "account" },
+  { id: "service", title: "Using Backlify", icon: "service" },
+  { id: "your-data", title: "Data & backups", icon: "backup" },
+  { id: "billing", title: "Plans & payments", icon: "payment" },
+  { id: "availability", title: "Availability & ending service", icon: "availability" },
+  { id: "liability", title: "Liability & indemnity", icon: "liability" },
+  { id: "governing-law", title: "Legal details", icon: "document" },
 ];
 
 function LegalSection({
