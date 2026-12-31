@@ -70,7 +70,7 @@ export default function TermsOfServicePage() {
     <MarketingRailsLayout>
       <SiteHeader containerMaxWidth="1240px" />
 
-      <main id="main-content" className="legal-page w-full">
+      <main id="main-content" className={`${legalStyles.legalPage} legal-page w-full`}>
         <header className="mx-auto w-full max-w-[1200px] border-b border-border/70 px-5 pb-8 pt-9 sm:px-8 sm:pb-10 sm:pt-12 lg:px-12">
           <p className="font-mono text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
             Legal
