@@ -75,11 +75,15 @@ const navigation: DocsNavCategory[] = [
     title: "Dashboard",
     icon: IconDatabase,
     links: [
-      { label: "Projects", href: "/docs/getting-started#connect-your-database" },
-      { label: "Backup jobs", href: "/docs/getting-started#create-your-first-backup" },
-      { label: "Schedules", href: "/docs/getting-started#connect-your-database" },
-      { label: "Restores", href: "/docs/getting-started#restore-a-backup" },
-      { label: "Recovery drills", href: "/docs/getting-started#restore-a-backup" },
+      { label: "Projects", href: "/docs/dashboard#projects" },
+      { label: "Backup jobs", href: "/docs/dashboard#backup-jobs" },
+      { label: "Schedules", href: "/docs/dashboard#schedules" },
+      { label: "Restores", href: "/docs/dashboard#restores" },
+      { label: "Recovery drills", href: "/docs/dashboard#recovery-drills" },
+      {
+        label: "Organizations and teams",
+        href: "/docs/dashboard#organizations-and-teams",
+      },
     ],
   },
   {
@@ -145,6 +149,36 @@ const navigation: DocsNavCategory[] = [
 ];
 
 const searchItems = [
+  {
+    title: "Projects",
+    description: "Organize database connections in dashboard projects",
+    href: "/docs/dashboard#projects",
+  },
+  {
+    title: "Backup jobs",
+    description: "Run an on-demand backup and review backup jobs",
+    href: "/docs/dashboard#backup-jobs",
+  },
+  {
+    title: "Schedules",
+    description: "Create and manage recurring backup schedules",
+    href: "/docs/dashboard#schedules",
+  },
+  {
+    title: "Restores",
+    description: "Restore an available backup to a PostgreSQL target",
+    href: "/docs/dashboard#restores",
+  },
+  {
+    title: "Recovery drills",
+    description: "Test recovery in an isolated temporary sandbox",
+    href: "/docs/dashboard#recovery-drills",
+  },
+  {
+    title: "Organizations and teams",
+    description: "Review team roles and invite organization members",
+    href: "/docs/dashboard#organizations-and-teams",
+  },
   {
     title: "Quickstart",
     description: "Go from account setup to your first completed backup",
