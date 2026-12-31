@@ -1,22 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { IconArrowLeft, IconArrowRight, IconExternalLink } from "@tabler/icons-react";
+import { IconArrowLeft, IconArrowRight } from "@tabler/icons-react";
 
 export const metadata: Metadata = {
   title: "Getting started",
   description:
-    "Connect a database to Backlify, create your first backup, and understand the restore workflow.",
+    "Connect a database to Backlify, create your first backup, and safely practice a restore.",
 };
 
 const sections = [
-  { id: "before-you-begin", label: "Before you begin" },
-  { id: "connect-your-database", label: "Connect your database" },
-  { id: "connection-issues", label: "Connection issues" },
-  { id: "create-your-first-backup", label: "Create your first backup" },
+  { id: "quickstart", label: "Quickstart" },
+  { id: "connect-your-database", label: "Connect a database" },
+  { id: "create-your-first-backup", label: "Create a backup" },
   { id: "restore-a-backup", label: "Restore a backup" },
-  { id: "schedule-a-backup", label: "Schedule a backup" },
-  { id: "automate-with-the-cli", label: "Automate with the CLI" },
-  { id: "security", label: "Keep credentials safe" },
 ];
 
 function TableOfContents() {
@@ -69,6 +65,9 @@ function ArticleSection({
   );
 }
 
+const textLinkClass =
+  "cursor-pointer text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary";
+
 export default function GettingStartedPage() {
   return (
     <div className="flex min-w-0 gap-12 px-5 py-8 sm:px-8 sm:py-12 lg:px-12">
@@ -89,140 +88,203 @@ export default function GettingStartedPage() {
               Getting started with Backlify
             </h1>
             <p className="max-w-2xl text-sm leading-7 text-muted-foreground sm:text-base">
-              Connect a database, run a backup, and get familiar with the
-              recovery path before you need it.
+              Connect a database, create a completed backup, then learn how to
+              restore it without putting your production data at risk.
             </p>
           </div>
         </div>
 
-        <div className="rounded-xl border border-primary/20 bg-primary/[0.06] px-4 py-3.5 text-sm leading-6 text-foreground/85">
-          This guide introduces the dashboard workflow. You can also use the
-          Backlify CLI to automate backups and recovery tasks.
-        </div>
-
-        <ArticleSection id="before-you-begin" title="Before you begin">
+        <ArticleSection id="quickstart" title="Quickstart">
           <p>
-            You’ll need a Backlify account and the connection details for the
-            database you want to protect. Keep the connection string private:
-            it contains database credentials.
+            Follow this path to protect a database and confirm that you can
+            recover it. If you already have a Backlify account, skip account
+            setup and continue with your organization.
           </p>
-        </ArticleSection>
-
-        <ArticleSection id="connect-your-database" title="Connect your database">
           <ol className="flex list-decimal flex-col gap-2 pl-5 marker:text-primary">
             <li>
-              Open the{" "}
-              <Link
-                href="/dashboard/project/new"
-                className="cursor-pointer text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary"
-              >
-                new project setup
+              <Link href="/signup" className={textLinkClass}>
+                Create a Backlify account
+              </Link>{" "}
+              or sign in.
+            </li>
+            <li>
+              Create an organization if Backlify asks you to. Organizations
+              contain your projects.
+            </li>
+            <li>
+              <a href="#connect-your-database" className={textLinkClass}>
+                Connect a database
+              </a>{" "}
+              by creating a project.
+            </li>
+            <li>
+              <a href="#create-your-first-backup" className={textLinkClass}>
+                Trigger a manual backup
+              </a>{" "}
+              and wait for it to complete.
+            </li>
+            <li>
+              <a href="#restore-a-backup" className={textLinkClass}>
+                Practice a restore
+              </a>{" "}
+              with a staging database or a recovery drill.
+            </li>
+          </ol>
+        </ArticleSection>
+
+        <ArticleSection
+          id="connect-your-database"
+          title="Connect a database"
+        >
+          <p>
+            Each Backlify project represents one database. Projects belong to
+            an organization, so you need to select or create an organization
+            before adding a project.
+          </p>
+          <ol className="flex list-decimal flex-col gap-2 pl-5 marker:text-primary">
+            <li>
+              Open{" "}
+              <Link href="/dashboard/project/new" className={textLinkClass}>
+                New project
+              </Link>{" "}
+              from the dashboard. If you do not have an organization yet,{" "}
+              <Link href="/dashboard/org/new" className={textLinkClass}>
+                create one first
               </Link>
               .
             </li>
-            <li>Select your database engine and enter its connection URI.</li>
-            <li>Test the connection, then create the project.</li>
+            <li>Enter a project name that identifies the database.</li>
+            <li>
+              Choose the database engine, then enter its URI in the matching
+              connection field. The URI field is hidden by default and accepts
+              these formats:
+              <pre className="mt-3 overflow-x-auto rounded-lg border border-border bg-muted px-4 py-4 font-mono text-xs leading-6 text-foreground sm:text-sm">
+                <code>{`PostgreSQL  postgresql://USER:PASSWORD@HOST:5432/DATABASE
+MySQL       mysql://USER:PASSWORD@HOST:3306/DATABASE
+MongoDB     mongodb+srv://USER:PASSWORD@HOST/DATABASE`}</code>
+              </pre>
+            </li>
+            <li>
+              Select <strong className="font-medium text-foreground">Test Connection &amp; Ping</strong>{" "}
+              to check reachability before creating the project. A successful
+              check reports latency and database details. If the diagnostic
+              points to a firewall, use the outbound IP it displays in your
+              database&apos;s network allowlist.
+            </li>
+            <li>
+              Choose a <strong className="font-medium text-foreground">Snapshot Schedule</strong>.
+              Daily at 02:00 UTC is selected by default; weekly backups run on
+              Sundays at 02:00 UTC, and hourly schedules require Pro.
+            </li>
+            <li>
+              Select <strong className="font-medium text-foreground">Create project</strong>.
+              Backlify saves the connection and schedule, then opens the
+              project dashboard.
+            </li>
           </ol>
-          <p>
-            Backlify will show the project once the connection is saved. If the
-            test fails, check the URI and whether your database accepts
-            connections from the Backlify worker.
-          </p>
-        </ArticleSection>
-
-        <ArticleSection id="connection-issues" title="Connection issues">
-          <p>
-            If a connection test fails, confirm that the URI includes the
-            correct host, port, database, username, and password. Also check
-            that the database is reachable from the network used by Backlify.
-          </p>
+          <div
+            role="note"
+            className="rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm leading-6 text-muted-foreground"
+          >
+            The connection URI contains database credentials; keep it private.
+            Only organization admins and owners can add projects. You can
+            review or change the schedule from the project&apos;s Schedules
+            page.
+          </div>
+          <p>If the connection check fails, verify the URI, credentials, and network access before creating the project.</p>
         </ArticleSection>
 
         <ArticleSection
           id="create-your-first-backup"
-          title="Create your first backup"
+          title="Create a backup"
         >
           <p>
-            Open the project and choose <strong className="font-medium text-foreground">Back up now</strong>.
-            You can follow the job status from the project’s backup history.
-            Wait for the job to complete before treating the snapshot as ready.
+            The schedule selected during project creation runs automatically.
+            You can also start a backup immediately to create your first
+            recovery point.
+          </p>
+          <ol className="flex list-decimal flex-col gap-2 pl-5 marker:text-primary">
+            <li>Open the project and select its Backups page.</li>
+            <li>
+              Select{" "}
+              <strong className="font-medium text-foreground">
+                Trigger Manual Backup
+              </strong>
+              . The panel confirms that an on-demand snapshot will be created.
+            </li>
+            <li>
+              Follow the new job in the snapshots list. It moves through the
+              queue and worker stages; wait until its status is{" "}
+              <strong className="font-medium text-foreground">Complete</strong>.
+            </li>
+          </ol>
+          <p>
+            If the job fails, open its row menu and choose{" "}
+            <strong className="font-medium text-foreground">
+              Live Console &amp; Logs
+            </strong>{" "}
+            for details. A failed or in-progress job is not a usable recovery
+            point.
           </p>
         </ArticleSection>
 
         <ArticleSection id="restore-a-backup" title="Restore a backup">
           <p>
-            Restore operations affect a target database. Confirm the selected
-            snapshot and target before starting, and use a non-production
-            database when you are learning the workflow.
+            A restore writes data into a target PostgreSQL database. Backlify
+            only offers completed snapshots that have not been pruned.
+          </p>
+          <ol className="flex list-decimal flex-col gap-2 pl-5 marker:text-primary">
+            <li>Open the project&apos;s Restores page and select New Restore.</li>
+            <li>
+              Choose <strong className="font-medium text-foreground">Target DB Restore</strong>,
+              then select the source snapshot.
+            </li>
+            <li>
+              Enter the target database&apos;s PostgreSQL URI. Use a separate
+              staging database while learning or testing the process.
+            </li>
+            <li>
+              Confirm the target carefully, type{" "}
+              <code className="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground">
+                RESTORE
+              </code>
+              , then start the restore.
+            </li>
+          </ol>
+          <div
+            role="note"
+            className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm leading-6 text-foreground"
+          >
+            A target restore overwrites existing tables in the target database.
+            Check the URI before confirming, and do not point a test restore at
+            a database whose contents you need to keep.
+          </div>
+          <p>
+            To check recoverability without writing to a live database, choose{" "}
+            <strong className="font-medium text-foreground">DR Drill (Dry Run)</strong>{" "}
+            instead. It restores into an isolated temporary sandbox, verifies
+            the result, and then removes the sandbox.
           </p>
           <p>
-            Recovery drills are available to practice recovery without
-            replacing your production database.
-          </p>
-        </ArticleSection>
-
-        <ArticleSection id="schedule-a-backup" title="Schedule a backup">
-          <p>
-            To run backups on a recurring cadence, create a schedule for the
-            project in the dashboard. From the CLI, you can also set a daily
-            schedule with:
-          </p>
-          <pre className="overflow-x-auto rounded-lg border border-border bg-muted px-4 py-4 font-mono text-xs leading-6 text-foreground sm:text-sm">
-            <code>npx backlify schedule --every daily</code>
-          </pre>
-        </ArticleSection>
-
-        <ArticleSection
-          id="automate-with-the-cli"
-          title="Automate with the CLI"
-        >
-          <p>
-            Use the CLI for local workflows, CI pipelines, guarded migrations,
-            and scheduled backups. Start with these commands:
-          </p>
-          <pre className="overflow-x-auto rounded-lg border border-border bg-muted px-4 py-4 font-mono text-xs leading-6 text-foreground sm:text-sm">
-            <code>{`npx backlify login
-npx backlify init
-npx backlify backup --wait`}</code>
-          </pre>
-          <p>
-            See the{" "}
-            <a
-              href="https://github.com/michaelomopekun/Backlify/tree/main/package/cli"
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex cursor-pointer items-center gap-1 text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary"
-            >
-              CLI package and command reference
-              <IconExternalLink className="size-3.5" aria-hidden />
-            </a>{" "}
-            for installation, configuration, and command details.
-          </p>
-        </ArticleSection>
-
-        <ArticleSection id="security" title="Keep credentials safe">
-          <p>
-            Treat database connection strings and API keys as secrets. Don’t
-            paste them into public issues or commit them to source control.
-            When using the CLI, keep secrets in your environment rather than
-            hard-coding them in scripts.
+            Backlify streams restore progress in the drawer and records the
+            operation in the project&apos;s recovery history.
           </p>
         </ArticleSection>
 
         <div className="flex flex-col gap-4 border-t border-border pt-6 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-col gap-1">
             <span className="text-sm font-medium text-foreground">
-              You’re ready to explore
+              Ready for the next guide?
             </span>
             <span className="text-xs text-muted-foreground">
-              Browse more Backlify guides from the docs home.
+              Explore the dashboard features and workflows.
             </span>
           </div>
           <Link
-            href="/docs"
+            href="/docs#get-dashboard"
             className="inline-flex min-h-10 cursor-pointer items-center gap-2 self-start rounded-lg border border-border bg-muted/50 px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted sm:self-auto"
           >
-            Docs home
+            Dashboard guides
             <IconArrowRight className="size-4" aria-hidden />
           </Link>
         </div>
