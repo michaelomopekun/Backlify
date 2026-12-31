@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 import { Check, Mail } from "lucide-react";
@@ -78,6 +79,8 @@ const FOOTER_COLUMNS: FooterColumn[] = [
         href: "mailto:support@mail.backlify.space",
         external: true,
       },
+      { label: "Terms of Service", href: "/terms-of-service" },
+      { label: "Privacy Policy", href: "/privacy-policy" },
     ],
   },
 ];
@@ -90,6 +93,9 @@ export function SiteFooter({ className }: SiteFooterProps) {
   const [email, setEmail] = React.useState("");
   const [isSubscribed, setIsSubscribed] = React.useState(false);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const pathname = usePathname();
+  const resolveHref = (href: string) =>
+    href.startsWith("#") && pathname !== "/" ? `/${href}` : href;
 
   const handleSubscribe = (e: React.FormEvent) => {
     e.preventDefault();
@@ -224,7 +230,7 @@ export function SiteFooter({ className }: SiteFooterProps) {
                 {column.links.map((link) => (
                   <li key={link.label}>
                     <Link
-                      href={link.href}
+                      href={resolveHref(link.href)}
                       target={link.external ? "_blank" : undefined}
                       rel={link.external ? "noopener noreferrer" : undefined}
                       className="group inline-flex items-center gap-1.5 text-[13px] text-[#8a8f98] hover:text-[#ededed] transition-colors duration-150 cursor-pointer"

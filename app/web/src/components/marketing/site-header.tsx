@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 import { ActionButton } from "@/components/ui/action-button";
@@ -34,6 +35,9 @@ export function SiteHeader({
   const [isMobileMenuOpen, setIsMobileMenuOpen] = React.useState(false);
   const [hasScrolled, setHasScrolled] = React.useState(false);
   const isMobile = useIsMobile();
+  const pathname = usePathname();
+  const resolveHref = (href: string) =>
+    href.startsWith("#") && pathname !== "/" ? `/${href}` : href;
 
   // Close mobile drawer automatically if resized above 850px breakpoint
   React.useEffect(() => {
@@ -134,7 +138,7 @@ export function SiteHeader({
             {NAV_LINKS.map((link) => (
               <Link
                 key={link.label}
-                href={link.href}
+                href={resolveHref(link.href)}
                 target={link.external ? "_blank" : undefined}
                 rel={link.external ? "noreferrer" : undefined}
                 style={{
@@ -293,7 +297,7 @@ export function SiteHeader({
           {NAV_LINKS.map((link) => (
             <Link
               key={link.label}
-              href={link.href}
+              href={resolveHref(link.href)}
               onClick={() => setIsMobileMenuOpen(false)}
               style={{
                 padding: "6px 8px",
