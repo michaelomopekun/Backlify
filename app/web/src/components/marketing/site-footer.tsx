@@ -80,6 +80,7 @@ const FOOTER_COLUMNS: FooterColumn[] = [
         external: true,
       },
       { label: "Terms of Service", href: "/terms-of-service" },
+      { label: "Privacy Policy", href: "/privacy-policy" },
     ],
   },
 ];
