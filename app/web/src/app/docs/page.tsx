@@ -30,7 +30,7 @@ const guides = [
     icon: IconDatabase,
     title: "Set up from the dashboard",
     description:
-      "Connect a database, verify the connection, and manage backups from your project.",
+      "Connect a database, create a project, and manage backups from your dashboard.",
     href: "/docs/getting-started#connect-your-database",
     label: "Dashboard",
   },
@@ -40,7 +40,7 @@ const guides = [
     title: "Automate with the CLI",
     description:
       "Run backups from your terminal, add safety checkpoints, and use Backlify in CI.",
-    href: "/docs/getting-started#automate-with-the-cli",
+    href: "https://github.com/michaelomopekun/Backlify/blob/main/package/cli/README.md",
     label: "CLI",
   },
   {
@@ -57,8 +57,8 @@ const guides = [
     icon: IconClock,
     title: "Schedule regular backups",
     description:
-      "Choose a recurring cadence in the dashboard or configure a schedule from the CLI.",
-    href: "/docs/getting-started#schedule-a-backup",
+      "Learn about the daily schedule created with a project and where to manage it.",
+    href: "/docs/getting-started#connect-your-database",
     label: "Schedules",
   },
   {
@@ -66,8 +66,8 @@ const guides = [
     icon: IconShieldCheck,
     title: "Protect database access",
     description:
-      "Learn the basics of connection credentials, API keys, and secure backup handling.",
-    href: "/docs/getting-started#security",
+      "Keep database connection credentials private when adding a project.",
+    href: "/docs/getting-started#connect-your-database",
     label: "Security",
   },
   {
@@ -75,8 +75,8 @@ const guides = [
     icon: IconSearch,
     title: "Troubleshoot a connection",
     description:
-      "Check the connection details and network access when a database test fails.",
-    href: "/docs/getting-started#connection-issues",
+      "Review database connection details and worker logs when a backup fails.",
+    href: "/docs/getting-started#connect-your-database",
     label: "Troubleshooting",
   },
 ];
