@@ -32,7 +32,7 @@ export default function NotFound() {
       <main className="relative isolate min-h-[calc(100svh-3rem)] overflow-hidden bg-background">
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 -top-[15%] select-none overflow-hidden bg-gradient-to-b from-foreground/[0.01] to-foreground/[0.0] bg-clip-text text-center font-pixeloid text-[clamp(12rem,43vw,75rem)] font-normal leading-[1.45] text-transparent max-sm:left-1/2 max-sm:right-auto max-sm:top-[13%] max-sm:w-max max-sm:-translate-x-1/2 max-sm:scale-x-[0.78] max-sm:scale-y-[1.35] max-sm:text-[clamp(16rem,78vw,20rem)] max-sm:from-foreground/[0.08] max-sm:to-foreground/[0.01]"
+          className="pointer-events-none absolute inset-x-0 -top-[15%] select-none overflow-hidden bg-gradient-to-b from-foreground/[0.01] to-foreground/[0.0] bg-clip-text text-center font-pixeloid text-[clamp(12rem,43vw,75rem)] font-normal leading-[1.45] text-transparent max-sm:left-1/2 max-sm:right-auto max-sm:top-[13%] max-sm:w-max max-sm:-translate-x-1/2 max-sm:scale-x-[0.78] max-sm:scale-y-[1.35] max-sm:text-[clamp(16rem,78vw,20rem)] max-sm:from-foreground/[0.045] max-sm:to-foreground/[0.0]"
         >
           404
         </span>
