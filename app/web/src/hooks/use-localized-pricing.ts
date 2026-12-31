@@ -116,7 +116,7 @@ export function useLocalizedPricing(): LocalizedPricing {
 
     void Promise.resolve()
       .then(() => {
-      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+        const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
         return fetch(`/api/billing/detect-currency?tz=${encodeURIComponent(tz)}`);
       })
       .then((res) => res.json())
