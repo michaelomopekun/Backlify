@@ -42,7 +42,7 @@ function LegalSection({
     <section
       id={id}
       aria-labelledby={`${id}-heading`}
-      className="scroll-mt-28 py-8 first:pt-0 sm:py-10"
+      className="scroll-mt-48 py-8 first:pt-0 sm:py-10 lg:scroll-mt-28"
     >
       <h2
         id={`${id}-heading`}
@@ -67,7 +67,7 @@ function LegalSubsection({
   children: ReactNode;
 }) {
   return (
-    <div id={id} className="scroll-mt-28 flex flex-col gap-3">
+    <div id={id} className="scroll-mt-48 flex flex-col gap-3 lg:scroll-mt-28">
       <h3 className="font-sans text-base font-medium tracking-tight text-foreground">
         {title}
       </h3>
@@ -100,7 +100,7 @@ export default function TermsOfServicePage() {
         </header>
 
         <div className="mx-auto grid w-full max-w-[1200px] grid-cols-1 border-b border-border/70 lg:min-h-[780px] lg:grid-cols-[300px_minmax(0,1fr)]">
-          <aside className="border-b border-border/70 px-5 py-5 sm:px-8 lg:border-b-0 lg:border-r lg:px-5 lg:py-8">
+          <aside className="sticky top-[65px] z-40 border-b border-border/70 bg-background px-5 py-5 sm:px-8 lg:static lg:z-auto lg:border-b-0 lg:border-r lg:bg-transparent lg:px-5 lg:py-8">
             <h2 className="mb-4 px-2.5 font-sans text-sm font-medium text-foreground sm:text-base">
               Table of Contents
             </h2>
