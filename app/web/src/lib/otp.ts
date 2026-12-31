@@ -1,3 +1,4 @@
+import { randomInt } from "node:crypto";
 import { redis } from "shared/config/redis";
 import { logger } from "shared/config/logger";
 import { Resend } from "resend";
@@ -52,7 +53,7 @@ export async function generateAndSendOtp(email: string): Promise<{
   }
 
   // 2. Generate 6-digit numerical code
-  const code = Math.floor(100000 + Math.random() * 900000).toString();
+  const code = randomInt(100000, 1_000_000).toString();
   const expiresAt = now + OTP_TTL_SECONDS * 1000;
 
   // 3. Store in Redis with TTL
@@ -68,9 +69,9 @@ export async function generateAndSendOtp(email: string): Promise<{
     cooldownStore.set(normalizedEmail, now + COOLDOWN_SECONDS * 1000);
   }
 
-  // Also log in dev / server console for instant testing
-  console.log(`\n========================================\n🔑 [BACKLIFY OTP] Code for ${normalizedEmail}: ${code}\n========================================\n`);
-  logger.info({ email: normalizedEmail, code }, "Generated Auth OTP code");
+  if (process.env.NODE_ENV === "development" && !process.env.RESEND_API_KEY) {
+    console.log(`[BACKLIFY OTP] Development-only code for ${normalizedEmail}: ${code}`);
+  }
 
   // 4. Send via Resend
   const apiKey = process.env.RESEND_API_KEY;
