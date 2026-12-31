@@ -6,6 +6,7 @@ import { MarketingRailsLayout } from "@/components/marketing/layout-rails";
 import { SecurityTrustStrip } from "@/components/marketing/security-trust-strip";
 import { SiteFooter } from "@/components/marketing/site-footer";
 import { SiteHeader } from "@/components/marketing/site-header";
+import legalStyles from "@/components/legal/legal-table-of-contents.module.css";
 import {
   LegalTableOfContents,
   type LegalSectionLink,
@@ -69,7 +70,7 @@ export default function TermsOfServicePage() {
     <MarketingRailsLayout>
       <SiteHeader containerMaxWidth="1240px" />
 
-      <main id="main-content" className="w-full">
+      <main id="main-content" className="legal-page w-full">
         <header className="mx-auto w-full max-w-[1200px] border-b border-border/70 px-5 pb-8 pt-9 sm:px-8 sm:pb-10 sm:pt-12 lg:px-12">
           <p className="font-mono text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
             Legal
@@ -92,7 +93,7 @@ export default function TermsOfServicePage() {
             <h2 className="mb-4 px-2.5 font-sans text-sm font-medium text-foreground sm:text-base">
               Table of Contents
             </h2>
-            <div className="legal-toc-scroll overflow-x-auto pb-1 lg:sticky lg:top-[88px] lg:max-h-[calc(100svh-112px)] lg:overflow-y-auto">
+            <div className={`${legalStyles.scrollContainer} overflow-x-auto pb-1 lg:sticky lg:top-[88px] lg:max-h-[calc(100svh-112px)] lg:overflow-y-auto`}>
               <div className="min-w-max lg:min-w-0">
                 <LegalTableOfContents sections={sections} />
               </div>
