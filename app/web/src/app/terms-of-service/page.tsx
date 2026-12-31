@@ -50,7 +50,7 @@ function LegalSection({
     <section
       id={id}
       aria-labelledby={`${id}-heading`}
-      className="scroll-mt-28 border-t border-border/70 py-8 first:border-t-0 first:pt-0 sm:py-10"
+      className="scroll-mt-28 py-8 first:pt-0 sm:py-10"
     >
       <h2
         id={`${id}-heading`}
